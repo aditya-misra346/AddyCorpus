@@ -64,27 +64,25 @@ const AMBIENT_VERTEX_SHADER = `
     }
 
     vec3 basePos = mix(position, aClusterPos, uMorph);
-    // Gentle organic floating motion
     float drift = sin(uTime * 0.55 + aPhase) * 0.014;
     basePos += normalize(basePos + vec3(0.0001)) * drift;
 
     vec4 mvPos = modelViewMatrix * vec4(basePos, 1.0);
     gl_Position = projectionMatrix * mvPos;
 
-    // Dramatic 3D perspective depth separation (near stars razor-bright, far cosmos soft & deep)
-    float depthNorm = clamp((mvPos.z + 8.4) / 4.4, 0.0, 1.0);
-    float dp = mix(0.32, 1.0, pow(depthNorm, 1.15));
+    // Deep optical perspective separation
+    float depthNorm = clamp((mvPos.z + 8.6) / 4.4, 0.0, 1.0);
+    float dp = mix(0.36, 1.0, pow(depthNorm, 1.1));
 
-    // Traveling neural firing impulses sweeping organically across the volume
-    float w1 = sin(position.x * 1.9 - uTime * 1.35 + position.y * 1.5 + aPhase * 0.3);
-    float w2 = sin(position.z * 2.2 + uTime * 0.95 - position.x * 1.2 + aPhase * 0.45);
-    float fire = pow(max(0.0, w1 * 0.58 + w2 * 0.42), 9.0) * 0.95;
+    // Dual-frequency traveling neural firing waves
+    float w1 = sin(position.x * 1.9 - uTime * 1.4 + position.y * 1.5 + aPhase * 0.3);
+    float w2 = sin(position.z * 2.2 + uTime * 1.0 - position.x * 1.2 + aPhase * 0.45);
+    float fire = pow(max(0.0, w1 * 0.58 + w2 * 0.42), 7.5) * 1.0;
 
-    // Focal cyan reticle node activation (pulsing slowly on 6 hero landmark neurons)
+    // Pulsing cyan reticle on hero landmark neurons
     float focalPulse = aFocal > 0.5 ? (0.5 + 0.5 * sin(uTime * 0.85 + aPhase * 2.0)) : 0.0;
-    float isFocalRing = (uHeroMode > 0.5 && aFocal > 0.5 && focalPulse > 0.45) ? 1.0 : 0.0;
+    float isFocalRing = (uHeroMode > 0.5 && aFocal > 0.5 && focalPulse > 0.42) ? 1.0 : 0.0;
 
-    // GPU lobe isolation & time-slice selection (Workspace mode)
     float isIsolatedLobe = (uIsolatedLobe >= 0.0 && abs(aLobe - uIsolatedLobe) < 0.1) ? 1.0 : 0.0;
     float isActiveDot = 0.0;
     float isDimmed = 0.0;
@@ -99,35 +97,35 @@ const AMBIENT_VERTEX_SHADER = `
       }
     }
 
-    float crownBoost = mix(0.76, 1.26, aCrown);
+    float crownBoost = mix(0.84, 1.32, aCrown);
     float scale = isFocalRing > 0.5
       ? 2.85
       : (isActiveDot > 0.5
-        ? (1.95 + 0.12 * sin(uTime * 2.6 + aPhase))
-        : (isDimmed > 0.5 ? 0.78 : (crownBoost * (1.0 + fire * 0.55))));
+        ? (2.0 + 0.12 * sin(uTime * 2.6 + aPhase))
+        : (isDimmed > 0.5 ? 0.78 : (crownBoost * (1.0 + fire * 0.55) * (uHeroMode > 0.5 ? 1.18 : 1.04))));
 
-    float focalDist = uHeroMode > 0.5 ? 10.6 : 9.4;
-    float px = aSize * scale * appear * mix(0.76, 1.16, dp) * uPixelRatio * (focalDist / max(1.4, -mvPos.z));
-    gl_PointSize = clamp(px, 1.3 * uPixelRatio * 0.6, 34.0);
+    float focalDist = uHeroMode > 0.5 ? 11.4 : 9.6;
+    float px = aSize * scale * appear * mix(0.8, 1.18, dp) * uPixelRatio * (focalDist / max(1.4, -mvPos.z));
+    gl_PointSize = clamp(px, 1.5 * uPixelRatio * 0.65, 36.0);
 
-    // Crisp starlight whitening in high-luminance centers (like mindcorpus.org #home!)
+    // Radiant starlight white-hot cores on jewel stars (exact mindcorpus.org #home richness!)
     float starWhite = isActiveDot > 0.5
-      ? 0.28
-      : clamp(fire * 0.62 + max(0.0, aSize - 2.6) * 0.28 + max(0.0, aCrown - 0.75) * 0.28, 0.0, 0.78);
+      ? 0.30
+      : clamp(fire * 0.68 + max(0.0, aSize - 2.3) * 0.34 + max(0.0, aCrown - 0.72) * 0.30, 0.0, 0.82);
     vec3 lumColor = mix(aColor, vec3(1.0), starWhite);
 
-    vColor = lumColor * (isActiveDot > 0.5 ? 1.26 : (mix(0.62, 1.28, dp) * mix(0.82, 1.2, aCrown)));
-    vHot = isActiveDot > 0.5 ? 1.0 : max(fire, step(2.8, aSize) * 0.7);
+    vColor = lumColor * (isActiveDot > 0.5 ? 1.32 : (mix(0.74, 1.38, dp) * mix(0.86, 1.24, aCrown)));
+    vHot = isActiveDot > 0.5 ? 1.0 : max(fire, step(2.5, aSize) * 0.78);
     vFocal = isFocalRing;
 
     if (isFocalRing > 0.5) {
-      vAlpha = 0.96 * appear;
+      vAlpha = 0.98 * appear;
     } else if (isActiveDot > 0.5) {
       vAlpha = 1.0 * appear;
     } else if (isDimmed > 0.5) {
-      vAlpha = 0.29 * mix(0.68, 1.0, dp) * appear;
+      vAlpha = 0.30 * mix(0.7, 1.0, dp) * appear;
     } else {
-      vAlpha = clamp((0.86 + fire * 0.18) * dp, 0.0, 1.0) * appear;
+      vAlpha = clamp((0.92 + fire * 0.18) * dp, 0.0, 1.0) * appear;
     }
   }
 `;
@@ -143,22 +141,20 @@ const AMBIENT_FRAGMENT_SHADER = `
     float l = length(uv);
     if (l > 1.0) discard;
 
-    // Signature MindCorpus glowing cyan/blue reticle ring around active focal neurons!
     if (vFocal > 0.5) {
       float ring = smoothstep(0.60, 0.74, l) * (1.0 - smoothstep(0.84, 0.96, l));
       float dotCore = 1.0 - smoothstep(0.22, 0.40, l);
-      vec3 ringCol = vec3(0.32, 0.76, 1.0);
-      vec3 col = mix(ringCol, vec3(1.0), dotCore * 0.75);
+      vec3 ringCol = vec3(0.32, 0.78, 1.0);
+      vec3 col = mix(ringCol, vec3(1.0), dotCore * 0.78);
       float a = clamp(ring * 0.95 + dotCore * 0.95, 0.0, 1.0) * vAlpha;
       if (a < 0.02) discard;
       gl_FragColor = vec4(col, a);
       return;
     }
 
-    // Crisp optical star disc + silky subtle halo
-    float core = 1.0 - smoothstep(0.38, 0.64, l);
-    float halo = pow(max(0.0, 1.0 - l), 2.35) * (vHot > 0.45 ? 0.38 : 0.20);
-    vec3 col = vColor * (1.0 + 0.34 * core * (1.0 - smoothstep(0.0, 0.34, l)));
+    float core = 1.0 - smoothstep(0.42, 0.68, l);
+    float halo = pow(max(0.0, 1.0 - l), 2.1) * (vHot > 0.45 ? 0.44 : 0.25);
+    vec3 col = vColor * (1.0 + 0.36 * core * (1.0 - smoothstep(0.0, 0.36, l)));
 
     float a = clamp(core + halo, 0.0, 1.0) * vAlpha;
     if (a < 0.015) discard;
@@ -181,12 +177,13 @@ const SYNAPSE_VERTEX_SHADER = `
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mvPos;
 
-    float pulsePos = fract(uTime * (0.24 + fract(aSeed * 7.13) * 0.22) + aSeed);
+    float pulsePos = fract(uTime * (0.26 + fract(aSeed * 7.13) * 0.24) + aSeed);
     float dist = abs(aT - pulsePos);
-    float spark = exp(-dist * dist * 110.0);
+    float spark = exp(-dist * dist * 135.0);
 
-    vColor = mix(aColor, vec3(0.52, 0.88, 1.0), spark * 0.9);
-    vAlpha = uOpacity * (0.30 + spark * 1.9);
+    // Whisper-subtle filaments at rest, electric cyan-white lightning on racing impulse!
+    vColor = mix(aColor, vec3(0.60, 0.92, 1.0), spark * 0.94);
+    vAlpha = uOpacity * (0.22 + spark * 3.1);
   }
 `;
 
@@ -429,9 +426,9 @@ function buildVolumetricNeuralCosmos(count: number, palette: DataPaletteId, isHe
     colors[i * 3 + 2] = tmpCol.b;
     lobes[i] = best;
 
-    // Power-law starlight size distribution: 82% crisp micro-stardust + 18% bright hero stars!
+    // Power-law starlight size distribution: rich sparkling starfield (76% fine stardust + 24% luminous jewel stars!)
     const uSize = rand();
-    sizes[i] = uSize > 0.86 ? 2.9 + rand() * 1.7 : 1.15 + Math.pow(uSize, 1.4) * 1.45;
+    sizes[i] = uSize > 0.78 ? 2.6 + Math.pow(rand(), 1.3) * 2.2 : 1.35 + Math.pow(uSize, 1.2) * 1.35;
     phases[i] = rand() * Math.PI * 2;
     const distFromStem = Math.hypot(fx + 0.18, fy + 0.65, fz) / 3.2;
     growthOrder[i] = Math.min(0.98, Math.max(0.05, distFromStem * 0.82 + rand() * 0.18));
@@ -664,7 +661,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
     rootGroup.position.set(isHero ? 0.62 : 0.04, isHero ? -0.10 : 0.36, 0);
     scene.add(rootGroup);
 
-    const AMBIENT_COUNT = isHero ? 18000 : 13000;
+    const AMBIENT_COUNT = isHero ? 24000 : 14000;
     const amb = buildVolumetricNeuralCosmos(AMBIENT_COUNT, palette, isHero);
     const ambGeo = new THREE.BufferGeometry();
     ambGeo.setAttribute('position', new THREE.BufferAttribute(amb.brainPos, 3));
@@ -712,7 +709,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       blending: lightMode ? THREE.NormalBlending : THREE.AdditiveBlending,
       uniforms: {
         uTime: { value: 0 },
-        uOpacity: { value: isHero ? 0.42 : 0.22 },
+        uOpacity: { value: isHero ? 0.18 : 0.15 },
       },
     });
     const synLines = new THREE.LineSegments(synGeo, synMat);
@@ -953,7 +950,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
 
       synMat.uniforms.uTime.value = elapsed;
       synMat.uniforms.uOpacity.value =
-        (isHero ? 0.42 : 0.22) * (1 - currentMorph * 0.9) * (hasFilter ? 0.18 : 1.0) * Math.min(1, growth);
+        (isHero ? 0.18 : 0.15) * (1 - currentMorph * 0.9) * (hasFilter ? 0.16 : 1.0) * Math.min(1, growth);
 
       dataMat.uniforms.uMorph.value = currentMorph;
       dataMat.uniforms.uTime.value = elapsed;
@@ -1006,7 +1003,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
               y: Math.max(110, Math.min(h - 140, sy)),
               color: getPaletteColor(st.palette, item.colorIdx),
               visible: screenPt.z < 1 && growth > 0.85,
-              opacity: fade * 0.62,
+              opacity: fade * 0.88,
             },
           ]);
         } else if (st.snapshot) {

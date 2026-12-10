@@ -1,6 +1,5 @@
 export type AppThemeId =
   | 'phase1_black'
-  | 'phase2_paper'
   | 'phase3_crt'
   | 'obsidian_slate'
   | 'deep_midnight'
@@ -47,12 +46,11 @@ export const DATA_PALETTES: Record<DataPaletteId, { name: string; colors: string
 };
 
 export const APP_THEMES: Array<{ id: AppThemeId; label: string; phaseBadge: string; desc: string }> = [
-  { id: 'phase1_black', label: 'Phase 1 · Pure Black', phaseBadge: 'P1', desc: 'Stark #000 mindcorpus Phase 1 gallery dark' },
-  { id: 'phase2_paper', label: 'Phase 2 · Day Paper', phaseBadge: 'P2', desc: 'High-contrast white editorial Phase 2 research look' },
-  { id: 'phase3_crt', label: 'Phase 3 · Beyond CRT', phaseBadge: 'P3', desc: 'Dark phosphor monospace terminal aesthetic' },
-  { id: 'obsidian_slate', label: 'Obsidian Slate', phaseBadge: 'S1', desc: 'Deep graphite workspace for long writing sessions' },
+  { id: 'phase1_black', label: 'Pure Black', phaseBadge: 'P1', desc: 'Stark #000 gallery obsidian default' },
+  { id: 'phase3_crt', label: 'Beyond CRT', phaseBadge: 'P3', desc: 'Nocturnal phosphor monospace terminal aesthetic' },
+  { id: 'obsidian_slate', label: 'Obsidian Slate', phaseBadge: 'S1', desc: 'Deep graphite studio surface' },
   { id: 'deep_midnight', label: 'Deep Midnight', phaseBadge: 'S2', desc: 'Nocturnal indigo-tinted ink canvas' },
-  { id: 'warm_ink', label: 'Warm Ink', phaseBadge: 'S3', desc: 'Warm charcoal studio dark mode' },
+  { id: 'warm_ink', label: 'Warm Ink', phaseBadge: 'S3', desc: 'Warm charcoal archival dark mode' },
 ];
 
 export function getPaletteColor(palette: DataPaletteId, colorIdx: number): string {

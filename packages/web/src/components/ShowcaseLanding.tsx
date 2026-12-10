@@ -35,6 +35,63 @@ const LOEWI_SLIDES = [
   },
 ];
 
+const LIVE_DEMO_STAGES = [
+  {
+    num: 1,
+    nav: 'Brain',
+    prompt: 'Show me everything about my thesis from last spring',
+    chip: 'Showing Thesis, last spring in AddyCorpus',
+    reply: 'Isolated 30 sealed entries for Thesis, last spring in your 3D brain and highlighted March–May on the timeline.',
+    headline: 'PREFRONTAL LOBE · 30 ENTRIES LIT',
+    detail: 'March – May 2026 · Thesis (Violet #9B7BFF) · Unselected lobes preserved at 30% anatomy',
+  },
+  {
+    num: 2,
+    nav: 'Tables',
+    prompt: 'Make a table of projects by month',
+    chip: 'Building a table in AddyCorpus',
+    reply: 'Built Projects by month across 8 folders and 12 months in Dot Matrix mode.',
+    headline: 'TABLE: PROJECTS BY MONTH',
+    detail: '6 visual forms · Dot Matrix, Heatmap, Bubbles, Stacked Bars, Counts Grid, Sparklines',
+  },
+  {
+    num: 3,
+    nav: 'Brain',
+    prompt: 'This is wrong, it should say 400 pounds, not 4,000',
+    chip: 'Correcting the entry in your record',
+    reply: 'Sealed Version 2 of Harbour sensor budget (4,000 → 400). Version 1 with your original words stays untouched in History.',
+    headline: 'AN ENTRY · APPEND-ONLY DIFF',
+    detail: 'Version 2, by an agent, today · Version 1, your words, 14 April 2026 · SHA-256 chained',
+  },
+  {
+    num: 4,
+    nav: 'Brain',
+    prompt: 'Tide logger and Harbour sensor are the same project',
+    chip: 'Merging two folders in AddyCorpus',
+    reply: 'Merged Tide logger into Harbour sensor (55 entries total). Click Undo anytime — zero vault files moved.',
+    headline: 'FOLDERS · 8 → 7 (ONE-STEP UNDO)',
+    detail: 'Automatic folder_snapshots checkpoint enables instant tree rollback',
+  },
+  {
+    num: 5,
+    nav: 'Brain',
+    prompt: "This conversation isn't mine, my brother used my account",
+    chip: "Marking the conversation as someone else's",
+    reply: 'Removed 19 Fantasy league entries from your brain, search index, and notes in one step.',
+    headline: 'RECORD HYGIENE · PURGED IN 1 STEP',
+    detail: 'Strict speaker provenance keeps other people’s threads isolated from your mind',
+  },
+  {
+    num: 6,
+    nav: 'Notes',
+    prompt: 'Bring my notes up to date',
+    chip: 'Reviewing 12 notes',
+    reply: 'Reviewed 12 living notes: 10 updated with line-by-line source citations, 2 still hold.',
+    headline: 'REVIEW · 12 NOTES REVIEWED',
+    detail: 'Every updated line cites its sealed entry ID with accept / undo controls',
+  },
+];
+
 const FEATURE_BLOCKS = [
   {
     kicker: 'CAPTURE',
@@ -97,7 +154,6 @@ const FEATURE_BLOCKS = [
 export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
   snapshot,
   palette,
-  theme,
   phaseBadge,
   onCyclePhase,
   onLaunchApp,
@@ -106,8 +162,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
   const [scrollP, setScrollP] = useState(0);
   const [slideIdx, setSlideIdx] = useState(0);
   const [heroWords, setHeroWords] = useState(true);
-
-  const isLightMode = theme === 'phase2_paper';
+  const [previewStage, setPreviewStage] = useState(1);
 
   useEffect(() => {
     const el = scrollerRef.current;
@@ -128,6 +183,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
   }, []);
 
   const slide = LOEWI_SLIDES[slideIdx];
+  const activeDemo = LIVE_DEMO_STAGES.find((s) => s.num === previewStage) ?? LIVE_DEMO_STAGES[0];
 
   return (
     <div ref={scrollerRef} className="ac-showcase-scroll">
@@ -135,7 +191,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
       <header className="ac-showcase-nav">
         <a
           href="#home"
-          className="ac-showcase-brand"
+          className="ac-brand-frame"
           onClick={(e) => {
             e.preventDefault();
             scrollerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -146,24 +202,15 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
 
         <div className="ac-showcase-links">
           <a href="#sc-pillars" className="ac-showcase-link">Features</a>
+          <a href="#sc-talk" className="ac-showcase-link">Talk to it</a>
           <a href="#sc-features" className="ac-showcase-link">Architecture</a>
-          <a
-            href="#app"
-            className="ac-showcase-link"
-            onClick={(e) => {
-              e.preventDefault();
-              onLaunchApp(1);
-            }}
-          >
-            Tutorial
-          </a>
           <a href="#sc-local" className="ac-showcase-link">Local</a>
           <button className="ac-showcase-outline-btn" onClick={() => onLaunchApp()}>
             Open App
           </button>
           <button
             className="ac-showcase-phase-btn"
-            title="Switch Phase 1 (Black) / Phase 2 (Paper) / Phase 3 (CRT)"
+            title="Cycle dark themes (P1 Pure Black / P3 Beyond CRT / S2 Deep Midnight)"
             onClick={onCyclePhase}
           >
             {phaseBadge}
@@ -171,7 +218,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
         </div>
       </header>
 
-      {/* FULL-BLEED 100SVH STICKY KINETIC 3D BRAIN HERO — PURE MINDCORPUS GALLERY STILLNESS */}
+      {/* FULL-BLEED 100SVH STICKY 24,000-STAR COSMIC AURORA BRAIN HERO */}
       <section className="ac-hero-track">
         <div className="ac-hero-sticky">
           <div className="ac-hero-canvas">
@@ -180,7 +227,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
               scrollProgress={scrollP}
               snapshot={snapshot}
               palette={palette}
-              lightMode={isLightMode}
+              lightMode={false}
               morph={0}
               wordsOnBrain={heroWords}
               isolatedFolderId={null}
@@ -242,6 +289,87 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
           </div>
         </section>
 
+        {/* Interactive Framed "Talk to it" Preview right inside the Showcase */}
+        <section id="sc-talk" className="ac-ed-section">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16 }}>
+            <div>
+              <div className="ac-ed-kicker">TALK TO IT · LIVE MCP WINDOW CONTROL</div>
+              <h2 className="ac-ed-h2">Drive your record with plain language.</h2>
+            </div>
+            <button className="ac-btn primary" style={{ padding: '10px 18px' }} onClick={() => onLaunchApp(previewStage)}>
+              Open Stage {previewStage} in Full App
+            </button>
+          </div>
+          <div className="ac-spectrum-short" />
+
+          <div className="ac-live-frame">
+            <div className="ac-live-rail">
+              <div className="ac-wordmark" style={{ fontSize: 16 }}>
+                <b>Addy</b>Corpus
+              </div>
+              <div className="ac-spectrum-dash" />
+              {['Brain', 'Notes', 'Write', 'Add', 'Tables', 'Waves', 'More'].map((item) => (
+                <div
+                  key={item}
+                  className={`ac-nav-item ${activeDemo.nav === item ? 'active' : ''}`}
+                  style={{ fontSize: 13.5, cursor: 'pointer' }}
+                  onClick={() => onLaunchApp(previewStage)}
+                >
+                  {item}
+                </div>
+              ))}
+              <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid var(--hair)', fontSize: 9.5, letterSpacing: '0.08em', color: 'var(--muted)' }}>
+                NO AI RUNNING NOW
+              </div>
+            </div>
+
+            <div className="ac-live-stage">
+              <div className="ac-mono-label" style={{ color: '#9b7bff' }}>
+                STAGE {activeDemo.num} OF 6 · {activeDemo.headline}
+              </div>
+              <div style={{ margin: 'auto 0', padding: '24px 0' }}>
+                <div style={{ fontFamily: 'var(--display)', fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15 }}>
+                  “{activeDemo.prompt}”
+                </div>
+                <p style={{ margin: '14px 0 0', fontSize: 14, color: 'var(--muted)', lineHeight: 1.6 }}>
+                  {activeDemo.detail}
+                </p>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--faint)', paddingTop: 14 }}>
+                <span className="ac-mono-label">CLICK ANY STAGE 1–6 ON RIGHT RAIL</span>
+                <button className="ac-btn" onClick={() => onLaunchApp(previewStage)}>
+                  Run live in Workspace →
+                </button>
+              </div>
+            </div>
+
+            <div className="ac-live-chat">
+              <div className="ac-ai-header" style={{ fontSize: 15 }}>Your AI</div>
+              <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14, flex: 1 }}>
+                <div className="ac-msg-user" style={{ fontSize: 13.5 }}>{activeDemo.prompt}</div>
+                <div className="ac-msg-chip" style={{ fontSize: 12 }}>
+                  <span className="ac-chip-spectrum" />
+                  <span>{activeDemo.chip}</span>
+                </div>
+                <div className="ac-msg-ai" style={{ fontSize: 13.5 }}>{activeDemo.reply}</div>
+              </div>
+            </div>
+
+            <div className="ac-stage-rail">
+              {LIVE_DEMO_STAGES.map((st) => (
+                <button
+                  key={st.num}
+                  className={`ac-stage-box ${previewStage === st.num ? 'active' : ''}`}
+                  onClick={() => setPreviewStage(st.num)}
+                  title={st.prompt}
+                >
+                  {st.num}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Interactive Otto Loewi 1921 Story */}
         <section className="ac-ed-section">
           <div className="ac-ed-split">
@@ -289,7 +417,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
               <div key={blk.kicker} className="ac-ed-feature-row">
                 <div>
                   <div className="ac-mono-label">{blk.kicker}</div>
-                  <h3 style={{ margin: '10px 0 0', fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em' }}>
+                  <h3 style={{ margin: '10px 0 0', fontFamily: 'var(--display)', fontSize: 25, fontWeight: 700, letterSpacing: '-0.025em' }}>
                     {blk.title}
                   </h3>
                 </div>
@@ -315,11 +443,11 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
               <div className="ac-ed-kicker">ON YOUR MAC</div>
               <h2 className="ac-ed-h2">Run the full local daemon & MCP server.</h2>
               <p className="ac-page-sub">
-                This web deployment runs a full browser-local engine. Clone the repo on macOS to unlock Node 22 SQLite WAL storage, live AI CLI watchers, Obsidian vault sync, Chrome extension capture, and the 26-tool MCP server.
+                Clone on macOS to unlock Node 22 SQLite WAL storage, live AI CLI watchers, Obsidian vault sync, Chrome extension capture, and the 26-tool MCP server.
               </p>
               <div style={{ marginTop: 24, display: 'flex', gap: 10 }}>
                 <button className="ac-btn primary" style={{ padding: '10px 20px' }} onClick={() => onLaunchApp()}>
-                  Launch Interactive Workspace
+                  Launch Workspace
                 </button>
                 <a
                   className="ac-btn"
@@ -351,7 +479,7 @@ npm start
               Workspace
             </button>
             <button className="ac-ai-banner-undo" style={{ textDecoration: 'none', fontWeight: 400 }} onClick={onCyclePhase}>
-              Theme: {phaseBadge}
+              Dark theme: {phaseBadge}
             </button>
             <a
               href="https://github.com/aditya-misra346/AddyCorpus"

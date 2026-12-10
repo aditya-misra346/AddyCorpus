@@ -351,7 +351,7 @@ export interface UICommand {
 
 export interface AppSettings {
   mode: 'demo' | 'personal';
-  theme: 'phase1_black' | 'phase2_paper' | 'phase3_crt' | 'obsidian_slate' | 'deep_midnight' | 'warm_ink';
+  theme: 'phase1_black' | 'phase3_crt' | 'obsidian_slate' | 'deep_midnight' | 'warm_ink';
   palette: 'spectrum' | 'lava' | 'ocean' | 'forest' | 'ultraviolet' | 'amber' | 'mono';
   aiProvider: 'none' | 'ollama' | 'lm_studio' | 'openai' | 'anthropic' | 'gemini';
   aiModel: string;

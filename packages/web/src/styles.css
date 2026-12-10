@@ -18,21 +18,6 @@
   --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-[data-theme='phase2_paper'] {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --elevated: #f5f5f5;
-  --panel: rgba(255, 255, 255, 0.94);
-  --ink: #000000;
-  --muted: rgba(0, 0, 0, 0.58);
-  --subtle: rgba(0, 0, 0, 0.4);
-  --hair: rgba(0, 0, 0, 0.28);
-  --faint: rgba(0, 0, 0, 0.1);
-  --inv-bg: #000000;
-  --inv-ink: #ffffff;
-  --accent: #ff5a5f;
-}
-
 [data-theme='phase3_crt'] {
   --bg: #020604;
   --surface: #020604;
@@ -185,10 +170,6 @@ body,
   font-size: 12.5px;
   cursor: pointer;
   transition: border-color 0.15s;
-}
-
-[data-theme='phase2_paper'] .ac-search-btn {
-  border-color: rgba(0, 0, 0, 0.45);
 }
 
 .ac-search-btn:hover {
@@ -541,22 +522,18 @@ body,
 .ac-brain-word {
   position: absolute;
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
   letter-spacing: 0.01em;
-  opacity: 0.66;
+  opacity: 0.85;
   transform: translate(-50%, -50%);
   white-space: nowrap;
-  text-shadow: 0 0 8px #000, 0 1px 4px #000;
+  text-shadow: 0 0 14px #000, 0 0 6px #000, 0 1px 3px #000;
   transition: opacity 0.15s;
 }
 
 .ac-brain-word:hover {
   opacity: 1;
-}
-
-[data-theme='phase2_paper'] .ac-brain-word {
-  text-shadow: 0 0 8px #fff, 0 1px 3px #fff;
 }
 
 .ac-brain-tooltip {
@@ -710,10 +687,6 @@ body,
   width: fit-content;
 }
 
-[data-theme='phase2_paper'] .ac-msg-chip {
-  border-color: rgba(0, 0, 0, 0.35);
-}
-
 .ac-msg-ai {
   align-self: flex-start;
   max-width: 92%;
@@ -737,10 +710,6 @@ body,
   min-height: 50px;
   padding: 4px 48px 4px 14px;
   background: var(--bg);
-}
-
-[data-theme='phase2_paper'] .ac-ai-input-box {
-  border-color: rgba(0, 0, 0, 0.5);
 }
 
 .ac-ai-input {
@@ -1094,6 +1063,75 @@ body,
 .ac-hero-canvas {
   position: absolute;
   inset: 0;
+  background: radial-gradient(ellipse 56% 52% at 64% 48%, rgba(28, 42, 108, 0.16) 0%, rgba(12, 18, 46, 0.06) 48%, rgba(0, 0, 0, 0) 78%);
+}
+
+/* Framed subtle hover-constellation brand pill matching mindcorpus.org/#home */
+.ac-brand-frame {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  transition: border-color 0.2s, letter-spacing 0.25s;
+}
+
+.ac-brand-frame:hover {
+  border-color: rgba(255, 255, 255, 0.65);
+  letter-spacing: 0.04em;
+}
+
+.ac-brand-frame b {
+  font-weight: 700;
+}
+
+/* Live Interactive Framed App Preview inside Showcase */
+.ac-live-frame {
+  margin-top: 36px;
+  border: 1px solid var(--hair);
+  background: #000;
+  display: grid;
+  grid-template-columns: 150px 1fr 340px 34px;
+  min-height: 440px;
+}
+
+.ac-live-rail {
+  border-right: 1px solid var(--hair);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ac-live-stage {
+  position: relative;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: radial-gradient(ellipse 65% 60% at 52% 46%, rgba(155, 123, 255, 0.08), transparent 72%);
+}
+
+.ac-live-chat {
+  border-left: 1px solid var(--hair);
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 1020px) {
+  .ac-live-frame {
+    grid-template-columns: 1fr;
+  }
+  .ac-live-rail,
+  .ac-live-chat {
+    border: none;
+    border-top: 1px solid var(--hair);
+  }
 }
 
 .ac-hero-copy {

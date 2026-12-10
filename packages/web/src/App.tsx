@@ -187,7 +187,10 @@ export const App: React.FC = () => {
       setBackendMode(mode);
       const s = await client.getSettings();
       setVaultMode(s.settings.mode);
-      setTheme(s.settings.theme);
+      const savedTheme = APP_THEMES.some((t) => t.id === s.settings.theme)
+        ? s.settings.theme
+        : 'phase1_black';
+      setTheme(savedTheme);
       setPalette(s.settings.palette);
       await refreshData(null);
       unsub = client.onUiCommand((cmd) => {
@@ -284,7 +287,7 @@ export const App: React.FC = () => {
   };
 
   const cyclePhaseTheme = () => {
-    const order: AppThemeId[] = ['phase1_black', 'phase2_paper', 'phase3_crt'];
+    const order: AppThemeId[] = ['phase1_black', 'phase3_crt', 'deep_midnight'];
     const idx = order.indexOf(theme);
     const next = order[(idx + 1) % order.length];
     setTheme(next);
@@ -292,7 +295,6 @@ export const App: React.FC = () => {
   };
 
   const currentPhaseBadge = APP_THEMES.find((t) => t.id === theme)?.phaseBadge ?? 'P1';
-  const isLightMode = theme === 'phase2_paper';
 
   if (surface === 'showcase') {
     return (
@@ -437,7 +439,7 @@ export const App: React.FC = () => {
             <MindsightBrain
               snapshot={snapshot}
               palette={palette}
-              lightMode={isLightMode}
+              lightMode={false}
               morph={morph}
               wordsOnBrain={wordsOnBrain}
               isolatedFolderId={isolatedFolderId}
@@ -486,7 +488,7 @@ export const App: React.FC = () => {
               <MiniTimelineCanvas
                 timeline={snapshot.timeline}
                 timeRange={timeRange}
-                lightMode={isLightMode}
+                lightMode={false}
                 onSelectMonth={(m) => {
                   if (timeRange && timeRange.startMonth === m && timeRange.endMonth === m) {
                     setTimeRange(null);
@@ -675,7 +677,7 @@ export const App: React.FC = () => {
           />
           <button
             className="ac-stage-box active"
-            title="Cycle Phase 1 / Phase 2 / Phase 3"
+            title="Cycle dark themes (P1 Pure Black / P3 Beyond CRT / S2 Deep Midnight)"
             onClick={cyclePhaseTheme}
           >
             {currentPhaseBadge}

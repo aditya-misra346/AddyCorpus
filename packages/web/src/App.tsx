@@ -333,22 +333,30 @@ export const App: React.FC = () => {
             style={{
               position: 'absolute',
               top: 56,
-              left: 16,
-              right: 16,
-              border: '1px solid var(--hair)',
+              left: 14,
+              width: 204,
+              border: '1px solid var(--ink)',
               background: 'var(--bg)',
-              padding: 8,
-              zIndex: 40,
+              padding: 10,
+              zIndex: 80,
+              boxShadow: '0 16px 40px rgba(0, 0, 0, 0.85)',
             }}
           >
-            <div className="ac-mono-label" style={{ fontSize: 9.5, marginBottom: 6 }}>
+            <div className="ac-mono-label" style={{ fontSize: 9.5, marginBottom: 8 }}>
               SPACES
             </div>
             {spaces.map((sp) => (
               <div
                 key={sp.id}
-                className="ac-folder-row"
-                style={{ fontWeight: (activeSpaceId ?? spaces[0]?.id) === sp.id ? 700 : 400 }}
+                style={{
+                  padding: '6px 4px',
+                  fontSize: 12.5,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  fontWeight: (activeSpaceId ?? spaces[0]?.id) === sp.id ? 700 : 400,
+                }}
                 onClick={async () => {
                   const nextSp = sp.folderIds.length === 0 ? null : sp.id;
                   setActiveSpaceId(nextSp);
@@ -357,19 +365,25 @@ export const App: React.FC = () => {
                   await refreshData(nextSp);
                 }}
               >
-                <span>{sp.name}</span>
+                {sp.name}
               </div>
             ))}
             <div
-              className="ac-folder-row"
-              style={{ marginTop: 6, paddingTop: 6, borderTop: '1px solid var(--faint)', color: 'var(--muted)' }}
+              style={{
+                marginTop: 8,
+                paddingTop: 8,
+                borderTop: '1px solid var(--faint)',
+                color: 'var(--muted)',
+                fontSize: 12.5,
+                cursor: 'pointer',
+              }}
               onClick={() => {
                 setSpaceMenuOpen(false);
                 setSurface('showcase');
                 window.history.replaceState(null, '', '#home');
               }}
             >
-              <span>← Overview site</span>
+              ← Overview site
             </div>
           </div>
         )}

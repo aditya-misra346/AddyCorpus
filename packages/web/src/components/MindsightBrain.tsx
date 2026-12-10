@@ -596,7 +596,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       0.1,
       80
     );
-    camera.position.set(0, 0, isHero ? 7.4 : 8.5);
+    camera.position.set(0, 0, isHero ? 8.3 : 8.5);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -606,8 +606,8 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
     container.appendChild(renderer.domElement);
 
     const rootGroup = new THREE.Group();
-    // Hero offsets gracefully toward the right like mindcorpus.org/#home; Workspace centers cleanly above FOLDERS
-    rootGroup.position.set(isHero ? 0.58 : 0.04, isHero ? 0.22 : 0.36, 0);
+    // Hero sits cleanly in the right 62% with generous top & left gallery negative space
+    rootGroup.position.set(isHero ? 0.96 : 0.04, isHero ? -0.04 : 0.36, 0);
     scene.add(rootGroup);
 
     // 1. 15,000 Volumetric Gyri-Folded Organic Human Brain Points
@@ -732,7 +732,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
     let pitch = 0.05;
     let targetYaw = yaw;
     let targetPitch = pitch;
-    let zoom = isHero ? 7.4 : 8.5;
+    let zoom = isHero ? 8.3 : 8.5;
     let targetZoom = zoom;
     let parallaxX = 0;
     let parallaxY = 0;
@@ -875,7 +875,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       if (isHero) {
         targetYaw = -0.32 + elapsed * 0.09 + st.scrollProgress * 1.45 + parallaxX;
         targetPitch = 0.05 + parallaxY + Math.sin(elapsed * 0.25) * 0.04;
-        targetZoom = 7.4 - st.scrollProgress * 1.35;
+        targetZoom = 8.3 - st.scrollProgress * 1.4;
       }
 
       const idleYaw = !isHero && !dragging ? Math.sin(elapsed * 0.22) * 0.14 + parallaxX * 0.35 : 0;

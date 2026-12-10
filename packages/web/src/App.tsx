@@ -333,6 +333,13 @@ export const App: React.FC = () => {
         </nav>
 
         <div className="ac-sidebar-footer">
+          <button
+            className={`ac-btn ${talkOpen ? 'active' : 'primary'}`}
+            style={{ width: '100%', justifyContent: 'center', marginBottom: 4 }}
+            onClick={() => setTalkOpen((v) => !v)}
+          >
+            {talkOpen ? 'Hide Your AI' : 'Open Your AI'}
+          </button>
           <div className="ac-status-pulse">
             <span className={`ac-status-dot ${aiBusy ? 'live' : ''}`} />
             <span>{aiStatus}</span>

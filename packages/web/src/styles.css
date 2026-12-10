@@ -118,7 +118,7 @@ body,
 }
 
 .ac-shell.with-ai {
-  grid-template-columns: 228px 1fr 370px;
+  grid-template-columns: 228px minmax(0, 1fr) 360px;
 }
 
 /* Left Sidebar */
@@ -287,6 +287,7 @@ body,
 .ac-main {
   position: relative;
   height: 100vh;
+  min-width: 0;
   overflow: hidden;
   background: var(--bg);
 }
@@ -576,6 +577,10 @@ body,
   border-left: 1px solid var(--hair);
   background: var(--bg);
   height: 100vh;
+  width: 360px;
+  max-width: 360px;
+  min-width: 0;
+  overflow: hidden;
   z-index: 22;
 }
 
@@ -646,10 +651,11 @@ body,
 
 .ac-msg-ai {
   align-self: flex-start;
-  max-width: 94%;
+  max-width: 100%;
   font-size: 13.5px;
   line-height: 1.55;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .ac-ai-input-wrap {

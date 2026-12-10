@@ -833,9 +833,9 @@ export class BrowserLocalEngine {
         })),
         explanation:
           status === 'verified'
-            ? `Corroborated by ${matches.length} sealed entries in your local record.`
+            ? `Corroborated by ${matches.length} sealed ${matches.length === 1 ? 'entry' : 'entries'} in your local record.`
             : status === 'partial'
-              ? `Partially matched ${matches.length} related entry.`
+              ? `Partially matched ${matches.length} related ${matches.length === 1 ? 'entry' : 'entries'}.`
               : 'No matching evidence found in sealed record.',
       };
     });

@@ -2008,6 +2008,8 @@ export class AddyCorpusDB {
       else if (topScore >= 0.24 && lexicalOverlap >= 0.25) status = 'partial';
 
       const displayCitations = status === 'unverified' ? [] : matches.slice(0, 3);
+      const earliestDate = matches.map((m) => m.createdAt.slice(0, 10)).sort()[0];
+      const entryWord = matches.length === 1 ? 'entry' : 'entries';
       return {
         claim,
         status,
@@ -2021,9 +2023,9 @@ export class AddyCorpusDB {
         })),
         explanation:
           status === 'verified'
-            ? `Corroborated by ${matches.length} sealed timestamped entries (earliest ${matches[matches.length - 1]?.createdAt.slice(0, 10)}).`
+            ? `Corroborated by ${matches.length} sealed timestamped ${entryWord} (earliest ${earliestDate}).`
             : status === 'partial'
-              ? `Partially supported by ${matches.length} related entry; add direct project notes for stronger proof.`
+              ? `Partially supported by ${matches.length} related ${entryWord}; add direct project notes for stronger proof.`
               : 'No direct matching entries found in your sealed local record.',
       };
     });

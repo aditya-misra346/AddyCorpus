@@ -83,13 +83,6 @@ export const App: React.FC = () => {
   }, [theme]);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-surface', surface);
-    return () => {
-      document.documentElement.removeAttribute('data-surface');
-    };
-  }, [surface]);
-
-  useEffect(() => {
     const onHashChange = () => {
       const h = window.location.hash;
       if (h === '#app') setSurface('workspace');
@@ -432,18 +425,8 @@ export const App: React.FC = () => {
         </nav>
 
         <div className="ac-sidebar-footer">
-          <div className="ac-sidebar-status">
-            {aiBusy && <span className="ac-status-dot" />}
-            <span>{aiStatus}</span>
-          </div>
-          <a
-            href="https://github.com/aditya-misra346"
-            target="_blank"
-            rel="noreferrer"
-            className="ac-sidebar-credit"
-          >
-            Made by <span>Aditya Misra</span>
-          </a>
+          {aiBusy && <span className="ac-status-dot" />}
+          <span>{aiStatus}</span>
         </div>
       </aside>
 

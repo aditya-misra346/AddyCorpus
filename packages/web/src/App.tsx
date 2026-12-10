@@ -1,15 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { AddView } from './components/AddView';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { CommandPalette } from './components/CommandPalette';
 import { EntryDrawer } from './components/EntryDrawer';
 import { MindsightBrain } from './components/MindsightBrain';
 import { MiniTimelineCanvas } from './components/MiniTimelineCanvas';
-import { MoreView } from './components/MoreView';
-import { NotesView, WriteView } from './components/NotesAndWriteView';
 import { ReviewDrawer } from './components/ReviewDrawer';
-import { TablesView } from './components/TablesView';
 import { STAGE_PRESETS, TalkPanel, type ChatMessage } from './components/TalkPanel';
-import { WavesView } from './components/WavesView';
 import { client } from './lib/client';
 import { APP_THEMES, getPaletteColor, type AppThemeId, type DataPaletteId } from './lib/palettes';
 import type {
@@ -23,6 +18,14 @@ import type {
   TalkActionResult,
   UICommand,
 } from './lib/types';
+
+// Lazy-load non-initial views for instantaneous first paint & tight bundle splitting
+const AddView = lazy(() => import('./components/AddView').then((m) => ({ default: m.AddView })));
+const MoreView = lazy(() => import('./components/MoreView').then((m) => ({ default: m.MoreView })));
+const NotesView = lazy(() => import('./components/NotesAndWriteView').then((m) => ({ default: m.NotesView })));
+const WriteView = lazy(() => import('./components/NotesAndWriteView').then((m) => ({ default: m.WriteView })));
+const TablesView = lazy(() => import('./components/TablesView').then((m) => ({ default: m.TablesView })));
+const WavesView = lazy(() => import('./components/WavesView').then((m) => ({ default: m.WavesView })));
 
 type ActiveView = 'brain' | 'notes' | 'write' | 'add' | 'tables' | 'waves' | 'more';
 
@@ -283,12 +286,12 @@ export const App: React.FC = () => {
 
   return (
     <div className={`ac-shell ${talkOpen ? 'with-ai' : ''}`}>
-      {/* ==================== LEFT 170px MINDCORPUS SIDEBAR ==================== */}
+      {/* LEFT 170px MINDCORPUS SIDEBAR */}
       <aside className="ac-sidebar">
         <div
           className="ac-brand-area"
           onClick={() => setSpaceMenuOpen((v) => !v)}
-          title="Click to switch Spaces / AddySpaces"
+          title="Switch Space"
         >
           <div className="ac-wordmark">
             <b>Addy</b>Corpus
@@ -296,7 +299,6 @@ export const App: React.FC = () => {
           <div className="ac-spectrum-dash" />
         </div>
 
-        {/* Clean Spaces Dropdown (only visible when wordmark clicked) */}
         {spaceMenuOpen && (
           <div
             style={{
@@ -365,9 +367,8 @@ export const App: React.FC = () => {
         </div>
       </aside>
 
-      {/* ==================== CENTER WORKSPACE ==================== */}
+      {/* CENTER WORKSPACE */}
       <main className="ac-main">
-        {/* Conditional MindCorpus Top AI Action Banner (.tg-chip) */}
         {banner && (
           <div className="ac-ai-banner">
             <span>{banner.text}</span>
@@ -377,7 +378,6 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {/* VIEW: 3D MINDSIGHT BRAIN */}
         {view === 'brain' && (
           <>
             <MindsightBrain
@@ -396,7 +396,6 @@ export const App: React.FC = () => {
               }}
             />
 
-            {/* Borderless Floating FOLDERS Legend (exact .tg-key spec — dots stay jewel-vivid) */}
             {snapshot && (
               <div className="ac-folders-legend">
                 <div className="ac-folders-head">
@@ -429,7 +428,6 @@ export const App: React.FC = () => {
               </div>
             )}
 
-            {/* Borderless Retina 56-Bar Spectrogram Timeline (exact .tg-time spec) */}
             {snapshot && snapshot.timeline.length > 0 && (
               <MiniTimelineCanvas
                 timeline={snapshot.timeline}
@@ -447,91 +445,86 @@ export const App: React.FC = () => {
           </>
         )}
 
-        {/* VIEW: NOTES */}
-        {view === 'notes' && (
-          <NotesView
-            notes={notes}
-            palette={palette}
-            onEditNote={(n) => {
-              setActiveNote(n);
-              setView('write');
-            }}
-            onNewNote={() => {
-              setActiveNote(null);
-              setView('write');
-            }}
-            onRunReview={async () => {
-              const list = await client.reviewNotes();
-              setReviews(list);
-            }}
-          />
-        )}
+        <Suspense fallback={null}>
+          {view === 'notes' && (
+            <NotesView
+              notes={notes}
+              palette={palette}
+              onEditNote={(n) => {
+                setActiveNote(n);
+                setView('write');
+              }}
+              onNewNote={() => {
+                setActiveNote(null);
+                setView('write');
+              }}
+              onRunReview={async () => {
+                const list = await client.reviewNotes();
+                setReviews(list);
+              }}
+            />
+          )}
 
-        {/* VIEW: WRITE */}
-        {view === 'write' && (
-          <WriteView
-            note={activeNote}
-            allNotes={notes}
-            folders={snapshot?.folders ?? []}
-            onSelectNote={(n) => setActiveNote(n)}
-            onSave={async (input) => {
-              const saved = await client.saveNote(input);
-              setActiveNote(saved);
-              await refreshData();
-            }}
-          />
-        )}
+          {view === 'write' && (
+            <WriteView
+              note={activeNote}
+              allNotes={notes}
+              folders={snapshot?.folders ?? []}
+              onSelectNote={(n) => setActiveNote(n)}
+              onSave={async (input) => {
+                const saved = await client.saveNote(input);
+                setActiveNote(saved);
+                await refreshData();
+              }}
+            />
+          )}
 
-        {/* VIEW: ADD */}
-        {view === 'add' && (
-          <AddView
-            backendMode={backendMode}
-            vaultMode={vaultMode}
-            onSwitchVaultMode={async (m) => {
-              await client.switchVaultMode(m);
-              setVaultMode(m);
-              setIsolatedFolderId(null);
-              setTimeRange(null);
-              await refreshData(null);
-            }}
-            onRefresh={() => refreshData()}
-          />
-        )}
+          {view === 'add' && (
+            <AddView
+              backendMode={backendMode}
+              vaultMode={vaultMode}
+              onSwitchVaultMode={async (m) => {
+                await client.switchVaultMode(m);
+                setVaultMode(m);
+                setIsolatedFolderId(null);
+                setTimeRange(null);
+                await refreshData(null);
+              }}
+              onRefresh={() => refreshData()}
+            />
+          )}
 
-        {/* VIEW: TABLES */}
-        {view === 'tables' && (
-          <TablesView
-            palette={palette}
-            initialX={tableConfig.x}
-            initialY={tableConfig.y}
-            initialMode={tableConfig.mode}
-          />
-        )}
+          {view === 'tables' && (
+            <TablesView
+              palette={palette}
+              initialX={tableConfig.x}
+              initialY={tableConfig.y}
+              initialMode={tableConfig.mode}
+            />
+          )}
 
-        {/* VIEW: WAVES */}
-        {view === 'waves' && <WavesView palette={palette} />}
+          {view === 'waves' && <WavesView palette={palette} />}
 
-        {/* VIEW: MORE */}
-        {view === 'more' && (
-          <MoreView
-            initialTab={moreTab}
-            theme={theme}
-            palette={palette}
-            onChangeTheme={(t) => {
-              setTheme(t);
-              void client.updateSettings({ theme: t });
-            }}
-            onChangePalette={(p) => {
-              setPalette(p);
-              void client.updateSettings({ palette: p });
-            }}
-            onOpenEntry={(id) => void handleOpenEntry(id)}
-            onNavigateView={(v) => setView(v)}
-            onRefresh={() => refreshData()}
-          />
-        )}
+          {view === 'more' && (
+            <MoreView
+              initialTab={moreTab}
+              theme={theme}
+              palette={palette}
+              onChangeTheme={(t) => {
+                setTheme(t);
+                void client.updateSettings({ theme: t });
+              }}
+              onChangePalette={(p) => {
+                setPalette(p);
+                void client.updateSettings({ palette: p });
+              }}
+              onOpenEntry={(id) => void handleOpenEntry(id)}
+              onNavigateView={(v) => setView(v)}
+              onRefresh={() => refreshData()}
+            />
+          )}
+        </Suspense>
 
-        {/* SLIDE-OVER DRAWER: AN ENTRY */}
         <EntryDrawer
           entry={openEntry}
           palette={palette}
@@ -566,7 +559,6 @@ export const App: React.FC = () => {
           onOpenRelated={(rid) => void handleOpenEntry(rid)}
         />
 
-        {/* SLIDE-OVER DRAWER: REVIEW */}
         <ReviewDrawer
           reviews={reviews}
           palette={palette}
@@ -589,11 +581,9 @@ export const App: React.FC = () => {
         />
       </main>
 
-      {/* ==================== RIGHT DOCK: YOUR AI (.tg-chat) ==================== */}
       <TalkPanel open={talkOpen} messages={messages} busy={aiBusy} onSend={handleTalkSend} />
 
-      {/* ==================== FAR-RIGHT 34px VERTICAL STAGE RAIL (.side-tab) ==================== */}
-      <div className="ac-stage-rail" aria-label="Interactive workflow stages">
+      <div className="ac-stage-rail" aria-label="Workflow stages and display controls">
         {STAGE_PRESETS.map((st) => (
           <button
             key={st.num}
@@ -608,17 +598,16 @@ export const App: React.FC = () => {
         <button
           className={`ac-stage-box accent-border ${talkOpen ? '' : 'active'}`}
           style={{ marginTop: 8 }}
-          title={talkOpen ? 'Hide Your AI panel' : 'Open Your AI panel'}
+          title={talkOpen ? 'Hide Your AI' : 'Show Your AI'}
           onClick={() => setTalkOpen((v) => !v)}
         >
           {talkOpen ? '›' : '‹'}
         </button>
 
-        {/* Quiet bottom utility icons tucked cleanly in the 34px rail (0 clutter over the brain!) */}
         <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
           <button
             className={`ac-stage-box ${morph > 0.5 ? 'active' : ''}`}
-            title={morph > 0.5 ? 'Switch to Anatomical Brain' : 'Morph to Semantic Clusters'}
+            title={morph > 0.5 ? 'Anatomical brain' : 'Semantic clusters'}
             onClick={() => setMorph((m) => (m > 0.5 ? 0 : 1))}
           >
             {morph > 0.5 ? 'B' : 'C'}
@@ -632,7 +621,7 @@ export const App: React.FC = () => {
           />
           <button
             className="ac-stage-box active"
-            title="Cycle MindCorpus Phase 1 (Black) / Phase 2 (Paper) / Phase 3 (CRT)"
+            title="Cycle Phase 1 / Phase 2 / Phase 3"
             onClick={cyclePhaseTheme}
           >
             {currentPhaseBadge}
@@ -640,7 +629,6 @@ export const App: React.FC = () => {
         </div>
       </div>
 
-      {/* GLOBAL COMMAND PALETTE (⌘K) */}
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}

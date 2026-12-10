@@ -59,7 +59,7 @@ export const ReviewDrawer: React.FC<ReviewDrawerProps> = ({
               : rev.status === 'still_holds'
                 ? 'Still holds'
                 : rev.status === 'accepted'
-                  ? 'Accepted ✓'
+                  ? 'Accepted'
                   : 'Reverted';
 
           return (

@@ -645,6 +645,44 @@ body,
   gap: 14px;
 }
 
+.ac-quiet-starters {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+}
+
+.ac-starter-group {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--subtle);
+  margin: 18px 0 8px;
+}
+
+.ac-starter-row:first-child .ac-starter-group {
+  margin-top: 0;
+}
+
+.ac-starter-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--faint);
+  padding: 11px 0;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: color 0.14s, padding-left 0.14s;
+}
+
+.ac-starter-btn:hover {
+  color: var(--ink);
+  padding-left: 6px;
+}
+
 .ac-msg-user {
   align-self: flex-end;
   max-width: 86%;

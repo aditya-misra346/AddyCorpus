@@ -37,7 +37,7 @@ export const AddView: React.FC<{
       const res = await client.importFileText(f.name, text);
       total += res.imported;
     }
-    setStatusMsg(`Ingested ${total} sealed entries from ${files.length} file(s).`);
+    setStatusMsg(`Sealed ${total} entries from ${files.length} file(s).`);
     await onRefresh();
   };
 
@@ -45,51 +45,41 @@ export const AddView: React.FC<{
     <div className="ac-scroll-view">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 14 }}>
         <div>
-          <div className="ac-mono-label">BRING-IN HUB · ALL CAPTURE SOURCES OFF BY DEFAULT</div>
-          <h1 className="ac-page-title" style={{ marginTop: 6 }}>Add to AddyCorpus</h1>
+          <div className="ac-mono-label">BRING-IN HUB · {backendMode === 'daemon' ? 'LOCAL DAEMON' : 'BROWSER LOCAL'}</div>
+          <h1 className="ac-page-title" style={{ marginTop: 6 }}>Add</h1>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button
-            className={`ac-btn ${vaultMode === 'demo' ? 'primary' : ''}`}
-            onClick={() => void onSwitchVaultMode('demo')}
-          >
-            Sample Corpus (Demo)
+          <button className={`ac-btn ${vaultMode === 'demo' ? 'primary' : ''}`} onClick={() => void onSwitchVaultMode('demo')}>
+            Sample record
           </button>
-          <button
-            className={`ac-btn ${vaultMode === 'personal' ? 'primary' : ''}`}
-            onClick={() => void onSwitchVaultMode('personal')}
-          >
-            My Personal Local Vault
+          <button className={`ac-btn ${vaultMode === 'personal' ? 'primary' : ''}`} onClick={() => void onSwitchVaultMode('personal')}>
+            Personal vault
           </button>
         </div>
       </div>
-      <p className="ac-page-sub">
-        Runtime: <strong>{backendMode === 'daemon' ? 'Local macOS Daemon (127.0.0.1:4190 · SQLite WAL)' : 'Browser-Local Mode (Run `npm run dev` on your Mac for live filesystem watchers & MCP)'}</strong>.
-      </p>
       <div className="ac-spectrum-short" />
 
       {statusMsg && (
-        <div className="ac-card" style={{ marginBottom: 18, borderColor: '#7CFF6B' }}>
-          <span style={{ color: '#7CFF6B', fontFamily: 'var(--mono)', fontSize: 12 }}>✓ {statusMsg}</span>
+        <div style={{ marginBottom: 20, padding: '10px 14px', border: '1px solid var(--ink)', fontSize: 13 }}>
+          {statusMsg}
         </div>
       )}
 
-      {/* Quick Sealed Capture + Live Secret Redaction Demo */}
-      <div className="ac-grid-2" style={{ marginBottom: 24 }}>
+      <div className="ac-grid-2" style={{ marginBottom: 32 }}>
         <div className="ac-card">
-          <div className="ac-mono-label" style={{ marginBottom: 10 }}>DIRECT SEALED CAPTURE (AUTO-REDACTS SECRETS)</div>
+          <div className="ac-mono-label" style={{ marginBottom: 12 }}>SEALED CAPTURE</div>
           <input
             className="ac-input"
-            style={{ width: '100%', marginBottom: 8 }}
-            placeholder="Title (e.g. Sensor calibration insight)"
+            style={{ width: '100%', marginBottom: 10 }}
+            placeholder="Title"
             value={quickTitle}
             onChange={(e) => setQuickTitle(e.target.value)}
           />
           <textarea
             className="ac-textarea"
             rows={4}
-            style={{ width: '100%', marginBottom: 10 }}
-            placeholder="Type or paste a note, chat snippet, or test secret like sk-proj-1234567890abcdefghij..."
+            style={{ width: '100%', marginBottom: 12 }}
+            placeholder="Paste a note or conversation. Keys, tokens, and passwords are redacted before storage."
             value={quickBody}
             onChange={(e) => setQuickBody(e.target.value)}
           />
@@ -106,30 +96,29 @@ export const AddView: React.FC<{
               setQuickBody('');
               setStatusMsg(
                 created
-                  ? `Sealed "${created.title}" into SHA-256 chain${created.redactionCount ? ` (${created.redactionCount} secret(s) auto-redacted)` : ''}.`
-                  : 'Dropped by your exclusion rules.'
+                  ? `Sealed "${created.title}"${created.redactionCount ? ` (${created.redactionCount} secret redacted)` : ''}.`
+                  : 'Excluded by rule.'
               );
               await onRefresh();
             }}
           >
-            Seal Into Local Record
+            Seal entry
           </button>
         </div>
 
-        {/* Drag & Drop Export Importer */}
         <div className="ac-card">
-          <div className="ac-mono-label" style={{ marginBottom: 10 }}>IMPORT EXPORTS & FILES</div>
-          <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 0 }}>
-            Drop ChatGPT / Claude <code>conversations.json</code>, Claude Code <code>.jsonl</code>, Obsidian <code>.md</code>, Kindle <code>My Clippings.txt</code>, Discord/Slack JSON, or plain text.
+          <div className="ac-mono-label" style={{ marginBottom: 12 }}>IMPORT EXPORTS</div>
+          <p style={{ fontSize: 13.5, color: 'var(--muted)', marginTop: 0, lineHeight: 1.55 }}>
+            ChatGPT, Claude, Gemini, Claude Code JSONL, Obsidian Markdown, Kindle clippings, Discord, Slack, or text.
           </p>
           <label
             style={{
               display: 'block',
-              border: '1px dashed var(--hair)',
-              padding: '26px 16px',
+              border: '1px solid var(--hair)',
+              padding: '24px 16px',
               textAlign: 'center',
               cursor: 'pointer',
-              marginBottom: 12,
+              marginBottom: 14,
             }}
           >
             <input
@@ -139,57 +128,49 @@ export const AddView: React.FC<{
               style={{ display: 'none' }}
               onChange={(e) => void handleFileDrop(e.target.files)}
             />
-            <span className="ac-mono-label">CLICK TO CHOOSE FILES OR DROP EXPORTS</span>
+            <span className="ac-mono-label">CHOOSE FILES TO IMPORT</span>
           </label>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            <a className="ac-btn" href="https://chatgpt.com/#settings/DataControls" target="_blank" rel="noreferrer">Export ChatGPT ↗</a>
-            <a className="ac-btn" href="https://claude.ai/settings/data-privacy-controls" target="_blank" rel="noreferrer">Export Claude ↗</a>
-            <a className="ac-btn" href="https://takeout.google.com" target="_blank" rel="noreferrer">Export Gemini ↗</a>
+            <a className="ac-btn" href="https://chatgpt.com/#settings/DataControls" target="_blank" rel="noreferrer">ChatGPT export</a>
+            <a className="ac-btn" href="https://claude.ai/settings/data-privacy-controls" target="_blank" rel="noreferrer">Claude export</a>
+            <a className="ac-btn" href="https://takeout.google.com" target="_blank" rel="noreferrer">Google Takeout</a>
           </div>
         </div>
       </div>
 
-      {/* Live Watchers */}
-      <div className="ac-mono-label" style={{ marginBottom: 10 }}>
-        LIVE LOCAL WATCHERS (AI CLIs · OBSIDIAN VAULT · MACOS OPT-IN)
-      </div>
-      <div className="ac-grid-2" style={{ marginBottom: 24 }}>
+      <div className="ac-mono-label" style={{ marginBottom: 12 }}>LIVE LOCAL WATCHERS (OFF BY DEFAULT)</div>
+      <div className="ac-grid-2" style={{ marginBottom: 32 }}>
         {watchers.map((w) => (
-          <div key={w.key} className="ac-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14 }}>
+          <div key={w.key} className="ac-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <strong style={{ fontSize: 14 }}>{w.label}</strong>
-                {w.detected && <span className="ac-pill green">DETECTED</span>}
-                <span className="ac-pill">{w.category.toUpperCase()}</span>
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{w.description}</div>
-              <div className="ac-mono-label" style={{ fontSize: 10, marginTop: 4 }}>{w.defaultPath}</div>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>{w.label}</div>
+              <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 4, lineHeight: 1.45 }}>{w.description}</div>
+              <div className="ac-mono-label" style={{ fontSize: 10, marginTop: 6 }}>{w.defaultPath}</div>
             </div>
             <button className={`ac-btn ${w.enabled ? 'primary' : ''}`} onClick={() => void handleToggle(w)}>
-              {w.enabled ? 'Recording ●' : 'Off'}
+              {w.enabled ? 'On' : 'Off'}
             </button>
           </div>
         ))}
       </div>
 
-      {/* Chrome Extension Pairing */}
       <div className="ac-card">
-        <div className="ac-mono-label" style={{ marginBottom: 8 }}>CHROME EXTENSION · LIVE WEB CHAT CAPTURE (CLAUDE · CHATGPT · GEMINI · GROK)</div>
-        <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 0 }}>
-          Load unpacked extension from <code>packages/extension/</code> in <code>chrome://extensions</code>, then paste your machine-bound local pairing token below:
+        <div className="ac-mono-label" style={{ marginBottom: 10 }}>CHROME EXTENSION · WEB CAPTURE</div>
+        <p style={{ fontSize: 13.5, color: 'var(--muted)', marginTop: 0 }}>
+          Load unpacked from <code>packages/extension/</code> and pair with your local daemon token:
         </p>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <code style={{ flex: 1, padding: '8px 10px', background: 'var(--bg)', border: '1px solid var(--hair)', fontSize: 11.5, overflowX: 'auto' }}>
+          <code style={{ flex: 1, padding: '8px 10px', border: '1px solid var(--hair)', fontSize: 11.5, overflowX: 'auto' }}>
             {localToken}
           </code>
           <button
             className="ac-btn"
             onClick={() => {
               void navigator.clipboard.writeText(localToken);
-              setStatusMsg('Copied local extension pairing token.');
+              setStatusMsg('Token copied.');
             }}
           >
-            Copy Token
+            Copy
           </button>
         </div>
       </div>

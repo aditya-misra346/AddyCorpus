@@ -169,19 +169,19 @@ export const EntryDrawer: React.FC<EntryDrawerProps> = ({
         <div
           style={{
             marginTop: 18,
-            padding: '10px 12px',
-            border: '1px solid var(--faint)',
-            background: 'var(--bg)',
+            padding: '10px 0',
+            borderTop: '1px solid var(--faint)',
+            borderBottom: '1px solid var(--faint)',
             fontFamily: 'var(--mono)',
             fontSize: 10.5,
             color: 'var(--muted)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-            <span style={{ color: '#7CFF6B' }}>● SEALED SHA-256 CHAIN</span>
-            <span>SOURCE: {entry.sourceType.toUpperCase()}</span>
+            <span style={{ color: 'var(--ink)' }}>SEALED SHA-256</span>
+            <span>{entry.sourceType.toUpperCase()}</span>
           </div>
-          <div style={{ wordBreak: 'break-all' }}>HASH: {activeVer?.entryHash ?? entry.entryHash}</div>
+          <div style={{ wordBreak: 'break-all' }}>{activeVer?.entryHash ?? entry.entryHash}</div>
         </div>
 
         {/* Append-Only Version History */}

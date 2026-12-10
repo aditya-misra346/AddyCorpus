@@ -19,7 +19,7 @@ export const NotesView: React.FC<{
     <div className="ac-scroll-view">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16 }}>
         <div>
-          <div className="ac-mono-label">PLAIN MARKDOWN VAULT · LIVING FILES & HUBS</div>
+          <div className="ac-mono-label">PLAIN MARKDOWN VAULT</div>
           <h1 className="ac-page-title" style={{ marginTop: 6 }}>Notes</h1>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -35,30 +35,31 @@ export const NotesView: React.FC<{
               }
             }}
           >
-            {reviewing ? 'Reviewing…' : `Review Stale Notes (${staleTotal})`}
+            {reviewing ? 'Reviewing…' : `Review notes (${staleTotal})`}
           </button>
           <button className="ac-btn" onClick={onNewNote}>
-            + New Markdown Note
+            New note
           </button>
         </div>
       </div>
       <div className="ac-spectrum-short" />
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 20 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 28, paddingBottom: 18, borderBottom: '1px solid var(--hair)' }}>
         {(
           [
             ['all', 'All'],
-            ['living_doc', 'Living Docs'],
-            ['living_spread', 'Living Spreads'],
-            ['hub', 'Topic Hubs'],
-            ['idea', 'Named Ideas'],
+            ['living_doc', 'Living docs'],
+            ['living_spread', 'Living spreads'],
+            ['hub', 'Hubs'],
+            ['idea', 'Ideas'],
             ['belief', 'Beliefs'],
-            ['daily', 'Daily Notes'],
+            ['daily', 'Daily'],
           ] as Array<['all' | NoteType, string]>
         ).map(([id, label]) => (
           <button
             key={id}
             className={`ac-btn ${filterType === id ? 'primary' : ''}`}
+            style={{ padding: '5px 10px' }}
             onClick={() => setFilterType(id)}
           >
             {label}
@@ -75,7 +76,7 @@ export const NotesView: React.FC<{
             onClick={() => onEditNote(n)}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                 <span
                   className="ac-folder-dot"
                   style={{ background: getPaletteColor(palette, n.folderColorIdx ?? 4) }}
@@ -84,20 +85,20 @@ export const NotesView: React.FC<{
                   {n.noteType.replace('_', ' ')} · {n.folderName ?? 'Vault'}
                 </span>
               </span>
-              {n.staleCount > 0 ? (
-                <span className="ac-pill blue">{n.staleCount} NEW ENTRIES</span>
-              ) : (
-                <span className="ac-pill green">UP TO DATE</span>
+              {n.staleCount > 0 && (
+                <span className="ac-mono-label" style={{ fontSize: 10, color: '#4da3ff' }}>
+                  {n.staleCount} NEW
+                </span>
               )}
             </div>
-            <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.015em' }}>{n.title}</div>
-            <div style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.5 }}>
-              {n.content.replace(/^#.*$/m, '').trim().slice(0, 150)}…
+            <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.25 }}>{n.title}</div>
+            <div style={{ fontSize: 13.5, color: 'var(--muted)', lineHeight: 1.55 }}>
+              {n.content.replace(/^#.*$/m, '').trim().slice(0, 145)}…
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 'auto', paddingTop: 8, borderTop: '1px solid var(--faint)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 'auto', paddingTop: 10 }}>
               <span className="ac-mono-label" style={{ fontSize: 10 }}>{n.vaultRelPath}</span>
               <span className="ac-mono-label" style={{ fontSize: 10 }}>
-                {n.backlinks.length} backlinks · {n.citations.length} citations
+                {n.backlinks.length} links
               </span>
             </div>
           </div>
@@ -106,6 +107,16 @@ export const NotesView: React.FC<{
     </div>
   );
 };
+
+const NOTE_TYPES: Array<[NoteType, string]> = [
+  ['note', 'Note'],
+  ['living_doc', 'Living doc'],
+  ['living_spread', 'Spread'],
+  ['hub', 'Hub'],
+  ['idea', 'Idea'],
+  ['belief', 'Belief'],
+  ['daily', 'Daily'],
+];
 
 export const WriteView: React.FC<{
   note: Note | null;
@@ -129,7 +140,6 @@ export const WriteView: React.FC<{
     }
   }, [note, folders]);
 
-  // Live [[ wikilink autocomplete detection
   const wikiMatch = content.match(/\[\[([^\]]*)$/);
   const suggestions = useMemo(() => {
     if (!wikiMatch) return [];
@@ -143,51 +153,61 @@ export const WriteView: React.FC<{
 
   return (
     <div className="ac-scroll-view">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <div className="ac-mono-label">DIRECT VAULT MARKDOWN · OBSIDIAN COEXISTENCE</div>
+          <div className="ac-mono-label">DIRECT VAULT MARKDOWN</div>
           <h1 className="ac-page-title" style={{ marginTop: 6 }}>Write</h1>
         </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          {savedNotice && <span className="ac-pill green">{savedNotice}</span>}
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          {savedNotice && <span className="ac-mono-label" style={{ color: '#7cff6b' }}>{savedNotice}</span>}
           <button
             className="ac-btn primary"
             onClick={async () => {
               await onSave({ id: note?.id, title, content, noteType, folderId: folderId || null });
-              setSavedNotice('Saved to vault .md ✓');
-              setTimeout(() => setSavedNotice(''), 2400);
+              setSavedNotice('SAVED TO VAULT');
+              setTimeout(() => setSavedNotice(''), 2200);
             }}
           >
-            Save to Vault (.md)
+            Save markdown
           </button>
         </div>
       </div>
       <div className="ac-spectrum-short" />
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 260px', gap: 20 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <input
-              className="ac-input"
-              style={{ flex: 1, fontSize: 16, fontWeight: 700 }}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Note title…"
-            />
-            <select className="ac-select" value={noteType} onChange={(e) => setNoteType(e.target.value as NoteType)}>
-              <option value="note">Markdown Note</option>
-              <option value="living_doc">Living Doc</option>
-              <option value="living_spread">Living Spread</option>
-              <option value="hub">Topic Hub</option>
-              <option value="idea">Named Idea</option>
-              <option value="belief">Belief</option>
-              <option value="daily">Daily Note</option>
-            </select>
-            <select className="ac-select" value={folderId} onChange={(e) => setFolderId(e.target.value)}>
-              {folders.map((f) => (
-                <option key={f.id} value={f.id}>{f.name}</option>
-              ))}
-            </select>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 240px', gap: 32 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <input
+            className="ac-input"
+            style={{ width: '100%', fontSize: 20, fontWeight: 700, border: 'none', borderBottom: '1px solid var(--hair)', padding: '8px 0' }}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Title"
+          />
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {NOTE_TYPES.map(([tId, lbl]) => (
+              <button
+                key={tId}
+                className={`ac-btn ${noteType === tId ? 'primary' : ''}`}
+                style={{ padding: '4px 9px', fontSize: 11.5 }}
+                onClick={() => setNoteType(tId)}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {folders.map((f) => (
+              <button
+                key={f.id}
+                className={`ac-btn ${folderId === f.id ? 'active' : ''}`}
+                style={{ padding: '4px 9px', fontSize: 11.5 }}
+                onClick={() => setFolderId(f.id)}
+              >
+                {f.name}
+              </button>
+            ))}
           </div>
 
           <div style={{ position: 'relative' }}>
@@ -197,7 +217,7 @@ export const WriteView: React.FC<{
               style={{ width: '100%' }}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Write plain Markdown… Type [[ to link any note in your vault."
+              placeholder="Write plain Markdown. Type [[ to link any note in your vault."
             />
             {suggestions.length > 0 && (
               <div
@@ -205,14 +225,14 @@ export const WriteView: React.FC<{
                   position: 'absolute',
                   left: 14,
                   bottom: 14,
-                  background: 'var(--surface)',
+                  background: 'var(--bg)',
                   border: '1px solid var(--ink)',
                   minWidth: 280,
                   zIndex: 10,
                 }}
               >
                 <div className="ac-mono-label" style={{ padding: '6px 10px', borderBottom: '1px solid var(--faint)', fontSize: 10 }}>
-                  WIKILINK AUTOCOMPLETE ([[)
+                  LINK NOTE
                 </div>
                 {suggestions.map((s) => (
                   <div
@@ -222,7 +242,6 @@ export const WriteView: React.FC<{
                     onClick={() => insertWikilink(s.title)}
                   >
                     <span>[[{s.title}]]</span>
-                    <span className="ac-mono-label" style={{ fontSize: 9.5 }}>{s.noteType}</span>
                   </div>
                 ))}
               </div>
@@ -230,32 +249,29 @@ export const WriteView: React.FC<{
           </div>
         </div>
 
-        {/* Backlinks & Vault Switcher */}
-        <div className="ac-card" style={{ alignSelf: 'start' }}>
+        <div style={{ borderLeft: '1px solid var(--hair)', paddingLeft: 20 }}>
           <div className="ac-mono-label" style={{ marginBottom: 10 }}>
             BACKLINKS ({note?.backlinks.length ?? 0})
           </div>
           {note?.backlinks.length ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 24 }}>
               {note.backlinks.map((bl) => (
-                <span key={bl} className="ac-pill">[[{bl}]]</span>
+                <div key={bl} style={{ fontSize: 13, color: 'var(--ink)' }}>[[{bl}]]</div>
               ))}
             </div>
           ) : (
-            <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 16 }}>
-              No incoming wikilinks yet. Type <code>[[</code> in any note to connect.
-            </div>
+            <div style={{ fontSize: 12.5, color: 'var(--muted)', marginBottom: 24 }}>None yet.</div>
           )}
 
           <div className="ac-mono-label" style={{ marginBottom: 10 }}>
-            VAULT NOTES
+            VAULT
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 320, overflowY: 'auto' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 360, overflowY: 'auto' }}>
             {allNotes.map((n) => (
               <button
                 key={n.id}
-                className={`ac-btn ${note?.id === n.id ? 'primary' : ''}`}
-                style={{ justifyContent: 'flex-start', textAlign: 'left' }}
+                className={`ac-nav-item ${note?.id === n.id ? 'active' : ''}`}
+                style={{ fontSize: 13, padding: '5px 0 5px 10px' }}
                 onClick={() => onSelectNote(n)}
               >
                 {n.title}

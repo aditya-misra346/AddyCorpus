@@ -1,5 +1,4 @@
 import React, { useRef, useState } from 'react';
-import { Mic, ArrowUp } from 'lucide-react';
 import type { TalkActionResult } from '../lib/types';
 
 export interface ChatMessage {
@@ -18,6 +17,14 @@ export const STAGE_PRESETS = [
   { num: 4, title: 'Merge Tide logger & Harbour sensor', prompt: 'Tide logger and Harbour sensor are the same project' },
   { num: 5, title: 'Mark conversation as not mine', prompt: "This conversation isn't mine, my brother used my account" },
   { num: 6, title: 'Bring my notes up to date', prompt: 'Bring my notes up to date' },
+];
+
+const QUIET_STARTERS = [
+  { group: 'SHOW ME', text: 'Show me everything about my thesis from last spring' },
+  { group: 'SHOW ME', text: 'Make a table of projects by month' },
+  { group: 'FIX IT', text: 'This is wrong, it should say 400 pounds, not 4,000' },
+  { group: 'KEEP IT TIDY', text: 'Tide logger and Harbour sensor are the same project' },
+  { group: 'KEEP IT TIDY', text: 'Bring my notes up to date' },
 ];
 
 export const TalkPanel: React.FC<{
@@ -46,6 +53,22 @@ export const TalkPanel: React.FC<{
       </div>
 
       <div className="ac-ai-messages">
+        {messages.length === 0 && (
+          <div className="ac-quiet-starters">
+            {QUIET_STARTERS.map((item, idx) => {
+              const showGroup = idx === 0 || QUIET_STARTERS[idx - 1].group !== item.group;
+              return (
+                <div key={item.text} className="ac-starter-row">
+                  {showGroup && <div className="ac-starter-group">{item.group}</div>}
+                  <button className="ac-starter-btn" onClick={() => void submit(item.text)}>
+                    {item.text}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         {messages.map((m) =>
           m.role === 'user' ? (
             <div key={m.id} className="ac-msg-user">
@@ -99,9 +122,17 @@ export const TalkPanel: React.FC<{
             type="submit"
             className={`ac-ai-circle-btn ${input.trim() ? 'ready' : ''}`}
             aria-label={input.trim() ? 'Send' : 'Voice input'}
-            title={input.trim() ? 'Send' : 'Ask Your AI'}
           >
-            {input.trim() ? <ArrowUp size={13} strokeWidth={2.2} /> : <Mic size={13} strokeWidth={1.8} />}
+            {input.trim() ? (
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 10V2M2.5 5.5L6 2l3.5 3.5" />
+              </svg>
+            ) : (
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="4.25" y="1.5" width="3.5" height="5.5" rx="1.75" />
+                <path d="M2.5 5.8a3.5 3.5 0 0 0 7 0M6 9.3v1.5" />
+              </svg>
+            )}
           </button>
         </div>
       </form>

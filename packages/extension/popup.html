@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AddyCorpus Capture</title>
+    <style>
+      body {
+        width: 290px;
+        margin: 0;
+        padding: 16px;
+        background: #000;
+        color: #fff;
+        font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+        font-size: 13px;
+      }
+      .brand {
+        font-weight: 700;
+        font-size: 16px;
+        letter-spacing: -0.02em;
+      }
+      .spectrum {
+        height: 2px;
+        margin: 8px 0 14px;
+        background: linear-gradient(90deg, #FF5A5F, #FF9F1C, #FFE14D, #7CFF6B, #2EE6D6, #4DA3FF, #9B7BFF, #FF6BD6);
+      }
+      label.row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      input[type='text'] {
+        width: 100%;
+        box-sizing: border-box;
+        background: #0a0a0a;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        color: #fff;
+        padding: 7px 8px;
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+        margin: 6px 0 10px;
+      }
+      button {
+        width: 100%;
+        background: #fff;
+        color: #000;
+        border: none;
+        padding: 8px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .meta {
+        margin-top: 10px;
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+        color: #8c8c8c;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="brand">AddyCorpus</div>
+    <div class="spectrum"></div>
+    <div style="font-size: 11px; color: #8c8c8c; text-transform: uppercase; letter-spacing: 0.06em;">Local Daemon Token</div>
+    <input id="token" type="text" placeholder="Paste ac_local_... from AddyCorpus → Add" />
+    <label class="row"><span>claude.ai</span><input type="checkbox" id="web_claude" checked /></label>
+    <label class="row"><span>chatgpt.com</span><input type="checkbox" id="web_chatgpt" checked /></label>
+    <label class="row"><span>gemini.google.com</span><input type="checkbox" id="web_gemini" checked /></label>
+    <label class="row"><span>grok.com</span><input type="checkbox" id="web_grok" checked /></label>
+    <button id="save" style="margin-top: 12px;">Save Local Pairing</button>
+    <div id="status" class="meta">Checking 127.0.0.1:4190…</div>
+    <script src="popup.js"></script>
+  </body>
+</html>

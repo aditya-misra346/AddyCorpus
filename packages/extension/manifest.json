@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "AddyCorpus Local Capture",
+  "version": "1.0.0",
+  "description": "Captures your live AI conversations from Claude, ChatGPT, Gemini, and Grok strictly into your local AddyCorpus daemon (127.0.0.1:4190).",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "http://127.0.0.1:4190/*",
+    "https://claude.ai/*",
+    "https://chatgpt.com/*",
+    "https://gemini.google.com/*",
+    "https://grok.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AddyCorpus Local Capture"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://claude.ai/*",
+        "https://chatgpt.com/*",
+        "https://gemini.google.com/*",
+        "https://grok.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

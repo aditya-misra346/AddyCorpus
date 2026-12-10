@@ -83,6 +83,13 @@ export const App: React.FC = () => {
   }, [theme]);
 
   useEffect(() => {
+    document.documentElement.setAttribute('data-surface', surface);
+    return () => {
+      document.documentElement.removeAttribute('data-surface');
+    };
+  }, [surface]);
+
+  useEffect(() => {
     const onHashChange = () => {
       const h = window.location.hash;
       if (h === '#app') setSurface('workspace');

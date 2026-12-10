@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BrandConstellation } from './BrandConstellation';
+import { STORY_SLIDES } from './LoewiStoryPlates';
 import { MindsightBrain } from './MindsightBrain';
-import { LivingWavesCanvas, MiniAnatomicalBrainCanvas } from './ShowcaseVisuals';
+import { MiniAnatomicalBrainCanvas } from './ShowcaseVisuals';
+import '../showcase.css';
 import type { DataPaletteId } from '../lib/palettes';
 import type { BrainSnapshot } from '../lib/types';
 
@@ -10,34 +12,6 @@ interface ShowcaseLandingProps {
   palette: DataPaletteId;
   onLaunchApp: (stage?: number) => void;
 }
-
-const LOEWI_SLIDES = [
-  {
-    year: 'GRAZ · 1921',
-    title: 'An idea came to Otto Loewi at three in the morning.',
-    body: 'He wrote it on a slip of paper and went back to sleep. In the morning he could not read his own handwriting. The next night the dream returned — he went straight to the laboratory and proved chemical neurotransmission, winning the 1936 Nobel Prize.',
-  },
-  {
-    year: 'THE GAP',
-    title: 'Most of your best thinking dissolves between windows.',
-    body: 'Every day your real work splits across Claude Code, Codex, Antigravity, Gemini CLI, Obsidian, web chats, and scattered voice notes. None of those tools remember what you decided in the others three months ago.',
-  },
-  {
-    year: 'CAPTURE · LOCAL ONLY',
-    title: 'AddyCorpus gathers everything on your Mac automatically.',
-    body: 'Opt-in local watchers index your AI coding sessions, web chats, markdown vaults, and notes into a single SQLite database in ~/.addycorpus. Every connector starts off until you switch it on.',
-  },
-  {
-    year: 'CRYPTOGRAPHIC PROOF',
-    title: 'Append-only, SHA-256 hash-chained, verifiable offline forever.',
-    body: 'Every entry links to the previous entry hash, seals into a Merkle root, and can be verified years later with a standalone zero-dependency script — proving what you thought and when, with zero cloud required.',
-  },
-  {
-    year: 'TALK TO IT',
-    title: 'Your AI drives the whole workspace over MCP.',
-    body: 'Ask any assistant to isolate last spring in the 3D brain, build a table of projects by month, draft a source-cited note edit, merge overlapping folders with instant Undo, or audit a résumé claim against your record.',
-  },
-];
 
 const SPECTRUM_FOLDERS = [
   { name: 'Thesis', color: '#9B7BFF', count: 45 },
@@ -96,7 +70,7 @@ const LIVE_DEMO_STAGES = [
     prompt: 'Wait — the budget in my harbour sensor note should be 400, not 4,000',
     chip: 'Fixing a typo in an entry',
     reply: 'Updated Harbour sensor budget as Version 2 (by an agent). Your original Version 1 remains sealed in the SHA-256 chain.',
-    banner: 'Version 2 saved (append-only)',
+    banner: 'Version 2 saved',
   },
   {
     num: 4,
@@ -127,149 +101,108 @@ const LIVE_DEMO_STAGES = [
   },
 ];
 
-const FEATURE_BLOCKS = [
+const WHY_GRID = [
   {
-    kicker: '01 · CAPTURE & PRIVACY',
-    title: 'One local vault. Zero cloud.',
-    items: [
-      { head: 'Opt-in local watchers', copy: 'Claude Code, Codex, Antigravity, Gemini CLI, LM Studio, Obsidian vaults, ChatGPT & Claude exports, and Chrome extension.' },
-      { head: 'Pre-disk secret redaction', copy: 'API keys, tokens, JWTs, and private keys are automatically scrubbed before touching SQLite.' },
-      { head: 'Third-party health holdback', copy: 'Sensitive entries mentioning someone else’s medical details are quarantined for review before entering your record.' },
-      { head: 'Private Vault AES-256-GCM', copy: 'Lock sensitive thoughts behind a passcode-derived PBKDF2 + AES-256-GCM vault with separate search access.' },
-    ],
+    title: 'Opt-in local watchers',
+    body: 'Indexes Claude Code, Codex, Antigravity, Gemini CLI, LM Studio, Obsidian vaults, and live web chats. Every watcher starts off until you enable it.',
   },
   {
-    kicker: '02 · SPATIAL INTELLIGENCE',
-    title: 'Brain, Clusters, Tables & Waves.',
-    items: [
-      { head: '24,000-star radiant connectome', copy: 'Custom WebGL point-cloud brain with smooth 0→100% morph into semantic clusters, lobe filtering, and period scrubbing.' },
-      { head: '6-mode Tables & Waves', copy: 'Switch seamlessly across Dot Matrix, Stacked Bars, Streamgraph, Heatmap, Matrix, and Line Charts plus monthly Waves.' },
-      { head: 'Living notes & inline diffs', copy: 'Every edit appends a new attributed version. Review AI-proposed source-cited note updates diff by diff.' },
-      { head: 'Encrypted AddySpaces', copy: 'Bundle any folder or topic into a password-encrypted portable archive (.addyspace.json) to share locally.' },
-    ],
+    title: 'Redacted before disk',
+    body: 'API keys, tokens, JWTs, and private keys are scrubbed in memory before touching SQLite. Third-party health mentions are held back for review.',
   },
   {
-    kicker: '03 · VERIFIABLE PROVENANCE',
-    title: 'Cryptographic truth, offline forever.',
-    items: [
-      { head: 'SHA-256 hash chain', copy: 'Every entry links to the previous hash in SQLite WAL mode. Any post-hoc tampering immediately breaks verification.' },
-      { head: 'Merkle roots & OpenTimestamps', copy: 'Generate compact Merkle inclusion proofs and anchor digests without revealing a single word of private prose.' },
-      { head: 'Résumé & claim verification', copy: 'Audit any career bullet or project date against your timestamped record to classify Supported, Partial, or Unverified.' },
-      { head: '26-tool MCP server', copy: 'Standard stdio Model Context Protocol server lets Claude, Codex, Antigravity, or local LLMs drive your entire UI live.' },
-    ],
+    title: 'A brain you can steer',
+    body: 'Explore 24,000 connectome stars, morph smoothly into semantic clusters, isolate any folder, or scrub across twelve months of activity.',
+  },
+  {
+    title: 'Tables, Waves & living notes',
+    body: 'Switch across Dot Matrix, Stacked Bars, Streamgraph, Heatmap, Matrix, and Line charts. Review source-cited AI note diffs before accepting.',
+  },
+  {
+    title: 'Verifiable offline forever',
+    body: 'Every entry links into an append-only SHA-256 hash chain and Merkle root verifiable years later with a standalone zero-dependency script.',
+  },
+  {
+    title: '26-tool local MCP server',
+    body: 'Let Claude, Codex, Antigravity, or local models drive the live window, merge folders with Undo, and verify résumé claims against your record.',
   },
 ];
 
 const COMPARISON_ROWS: Array<[string, string, string]> = [
-  ['Vault location', '100% local SQLite in ~/.addycorpus', '100% local Markdown folder'],
-  ['Automatic capture', 'Claude Code, Codex, Antigravity, Gemini, web chats', 'Manual note creation'],
-  ['Organisation', 'Automatic local clustering + AI-driven folder merges', 'Manual folders, tags, and links'],
-  ['Spatial view', '24,000-star 3D connectome + cluster morph', '2D force-directed link graph'],
-  ['Cryptographic proofs', 'Append-only SHA-256 chain, Merkle & offline verifier', 'Not built in'],
-  ['Pre-disk redaction', 'Automatic secret scrubbing & health holdback', 'Not built in'],
-  ['AI window control', '26-tool MCP server driving Brain, Tables, Diffs & Undo', 'Community plugins'],
-  ['Coexistence', 'Indexes your existing Obsidian vault read-only', 'Stays your Markdown editor'],
+  ['Vault location', 'Local Markdown folder', '100% local SQLite in ~/.addycorpus'],
+  ['Automatic capture', 'Manual note creation', 'Claude Code, Codex, Antigravity, Gemini & web chats'],
+  ['Organisation', 'Manual folders, tags & links', 'Automatic clustering + AI folder merges'],
+  ['Spatial view', '2D force-directed link graph', '24,000-star 3D connectome + cluster morph'],
+  ['Cryptographic proofs', 'Not built in', 'Append-only SHA-256 chain & offline verifier'],
+  ['Pre-disk redaction', 'Not built in', 'Automatic secret scrubbing & health holdback'],
+  ['AI window control', 'Community plugins', '26-tool MCP server driving Brain, Tables & Diffs'],
+  ['Coexistence', 'Stays your Markdown editor', 'Indexes your existing Obsidian vault read-only'],
 ];
 
-const QUESTIONS_LIST = [
+const FAQ_GRID = [
   {
     q: 'Does AddyCorpus ever send my data to a cloud server?',
-    short: 'Never. Everything runs on your machine — SQLite WAL storage, embeddings, secret redaction, hash chaining, and the 3D WebGL renderer.',
-    more: 'In the local macOS app, the daemon binds exclusively to 127.0.0.1:4190 and writes only to ~/.addycorpus. When you visit this web preview on Vercel, it runs a self-contained browser engine on a synthetic demo corpus with zero external API calls.',
+    a: 'Never. Storage, embeddings, secret redaction, SHA-256 hash chaining, and the 3D WebGL renderer all run locally on your machine. The daemon binds strictly to 127.0.0.1:4190.',
   },
   {
     q: 'How is an entry proven without trusting AddyCorpus?',
-    short: 'Every entry is hashed with SHA-256 over its payload and the previous entry’s hash, sealed into a Merkle root, and verifiable with a standalone offline script.',
-    more: 'Run `node scripts/verify-proof.mjs <proof.json>` on any machine years from now — zero npm dependencies, zero servers. Even if AddyCorpus ceased to exist, your cryptographic timestamp proof remains independently verifiable.',
+    a: 'Every entry hashes its payload with the previous entry hash, seals into a Merkle root, and verifies offline with node scripts/verify-proof.mjs — zero servers, zero dependencies.',
   },
   {
-    q: 'What happens if an AI assistant edits one of my notes?',
-    short: 'Your original words are never overwritten. Every edit appends an attributed version with a word-level diff and instant Undo.',
-    more: 'The entry drawer shows Version 1 (your words) alongside Version 2 (by an agent), with red strikethroughs and blue insertions. Structural actions like merging folders or marking entries "Not mine" push directly onto the reversible undo stack.',
+    q: 'What happens if an AI edits one of my notes?',
+    a: 'Your original words are never overwritten. Edits append an attributed Version 2 with inline red/blue diffs, and structural actions like folder merges stay one click away from Undo.',
   },
   {
     q: 'Can I keep using Obsidian alongside AddyCorpus?',
-    short: 'Yes. Point the Obsidian watcher at your vault directory and AddyCorpus indexes it read-only alongside your AI coding chats and web conversations.',
-    more: 'AddyCorpus never modifies your Obsidian Markdown files. It bridges the gap between the notes you intentionally filed and the hundreds of engineering decisions buried inside terminal and browser AI sessions.',
-  },
-  {
-    q: 'How do Claude Code, Codex, or Antigravity talk to my brain?',
-    short: 'Via the built-in 26-tool stdio Model Context Protocol (MCP) server included in the repository.',
-    more: 'Add the single JSON block from More → MCP Server to your assistant config. Once connected, your AI can search hybrid lexical+vector memory, isolate periods in the 3D brain, open 6-mode tables, propose diffs, and audit résumé claims.',
+    a: 'Yes. Point the Obsidian watcher at your vault and AddyCorpus indexes it read-only alongside your AI coding chats and web conversations, without touching your Markdown files.',
   },
 ];
 
-const MCP_TOOL_SPECIMENS = [
-  {
-    name: 'ui_show_brain',
-    desc: 'Isolate a folder and date range directly inside the live 3D connectome window.',
-    call: '{ "folderId": "thesis", "startMonth": "2026-03", "endMonth": "2026-05" }',
-    result: '{ "ok": true, "litEntries": 240, "periodLocked": "Mar–May 2026" }',
-  },
-  {
-    name: 'ui_show_table',
-    desc: 'Render any cross-tabulation across 6 visual forms with instant Undo chip.',
-    call: '{ "xAxis": "month", "yAxis": "folder", "chartMode": "dot_matrix" }',
-    result: '{ "ok": true, "rows": 8, "cols": 12, "undoActionId": "act_91c2" }',
-  },
-  {
-    name: 'entry_propose_edit',
-    desc: 'Append an attributed Version 2 revision with SHA-256 chain link and inline diff.',
-    call: '{ "entryId": "ent_harbour_04", "replace": ["4,000", "400"], "author": "agent" }',
-    result: '{ "ok": true, "version": 2, "sha256": "9f84a2c1...71e4" }',
-  },
-  {
-    name: 'resume_verify_claims',
-    desc: 'Cross-check résumé claims against timestamped entries for grounded verification.',
-    call: '{ "claims": ["Built LoRa SX1262 harbour telemetry array in Q2 2026"] }',
-    result: '{ "verdict": "supported", "matchingEntries": 14, "earliest": "2026-02-19" }',
-  },
+const LOCAL_CMD = `git clone https://github.com/aditya-misra346/AddyCorpus.git
+cd AddyCorpus
+npm install && npm run build
+npm start        # Local UI + daemon on 127.0.0.1:4190
+npm run mcp      # 26-tool stdio MCP server`;
+
+const TOC_ITEMS: Array<{ title: string; sub: string; href: string; action?: 'app' }> = [
+  { title: 'Features', sub: 'Opt-in watchers, redaction, proofs, and Obsidian side by side.', href: '#sc-features' },
+  { title: 'Talk to it', sub: 'Six live MCP workflows driving the brain, tables, and diffs.', href: '#sc-talk' },
+  { title: 'The story', sub: 'Otto Loewi in 1921, and why modern ideas dissolve between windows.', href: '#sc-story' },
+  { title: 'Questions', sub: 'Plain answers about local privacy, proofs, and AI edits.', href: '#sc-questions' },
+  { title: 'Run locally', sub: 'Launch the Node 22 SQLite daemon and MCP server on macOS.', href: '#sc-local' },
+  { title: 'Open Workspace', sub: 'Enter the full interactive AddyCorpus app in your browser.', href: '#app', action: 'app' },
 ];
-
-const LOCAL_CMD = `# Clone and launch your local AddyCorpus daemon on macOS
-git clone https://github.com/aditya-misra346/AddyCorpus.git
-cd AddyCorpus && npm install && npm run build
-npm start            # UI + Daemon on http://127.0.0.1:4190
-npm run mcp          # 26-tool stdio MCP server for Claude / Codex / Antigravity`;
-
-type InstrumentTab = 'waves' | 'proofs' | 'privacy' | 'mcp';
 
 export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
   snapshot,
   palette,
   onLaunchApp,
 }) => {
-  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const storyTrackRef = useRef<HTMLDivElement | null>(null);
   const [scrollP, setScrollP] = useState(0);
-  const [pageProgress, setPageProgress] = useState(0);
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
-  const [slideIdx, setSlideIdx] = useState(0);
   const [heroWords, setHeroWords] = useState(true);
+  const [storyIdx, setStoryIdx] = useState(0);
   const [previewStage, setPreviewStage] = useState(1);
   const [autoPlay, setAutoPlay] = useState(false);
-  const [instrumentTab, setInstrumentTab] = useState<InstrumentTab>('waves');
-  const [selectedTool, setSelectedTool] = useState(0);
-  const [expandedQ, setExpandedQ] = useState<Record<number, boolean>>({});
   const [copiedCmd, setCopiedCmd] = useState(false);
 
-  // Scroll tracking for hero choreography, sticky nav glass, and top spectrum progress hairline
+  // Native window scroll tracking (zero trapped 100vh scroller!)
   useEffect(() => {
-    const el = scrollerRef.current;
-    if (!el) return;
     let raf = 0;
     const onScroll = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        const vh = Math.max(1, el.clientHeight);
-        const maxScroll = Math.max(1, el.scrollHeight - vh);
-        setScrollP(Math.max(0, Math.min(1, el.scrollTop / (vh * 1.35))));
-        setPageProgress(Math.max(0, Math.min(1, el.scrollTop / maxScroll)));
-        setScrolledPastHero(el.scrollTop > vh * 0.72);
+        const vh = Math.max(1, window.innerHeight);
+        const y = window.scrollY;
+        setScrollP(Math.max(0, Math.min(1, y / (vh * 1.45))));
+        setScrolledPastHero(y > vh * 0.72);
       });
     };
-    el.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scroll', onScroll);
       cancelAnimationFrame(raf);
     };
   }, []);
@@ -283,51 +216,43 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
     return () => clearInterval(id);
   }, [autoPlay]);
 
-  // GPU-only IntersectionObserver scroll reveals + initial hash target support
+  // Honor initial #sc-* hash cleanly on mount
   useEffect(() => {
-    const root = scrollerRef.current;
-    if (!root) return;
-    const nodes = root.querySelectorAll('.ac-reveal');
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const ent of entries) {
-          if (ent.isIntersecting) {
-            ent.target.classList.add('in-view');
-            io.unobserve(ent.target);
-          }
-        }
-      },
-      { root, threshold: 0.08 }
-    );
-    nodes.forEach((n) => io.observe(n));
-
     const hash = window.location.hash.replace('#', '');
     if (hash && hash.startsWith('sc-')) {
-      const target = document.getElementById(hash);
-      if (target) {
-        target.classList.add('in-view');
-        const top = target.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop - 68;
-        root.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
-      }
+      const el = document.getElementById(hash);
+      if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' });
     }
-    return () => io.disconnect();
   }, []);
 
-  const scrollToSection = (id: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const scrollToId = (id: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
-    const root = scrollerRef.current;
-    const target = document.getElementById(id);
-    if (!root || !target) return;
-    target.classList.add('in-view');
-    const top = target.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop - 68;
-    root.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     window.history.replaceState(null, '', `#${id}`);
   };
 
-  const slide = LOEWI_SLIDES[slideIdx];
-  const activeDemo = LIVE_DEMO_STAGES.find((s) => s.num === previewStage) ?? LIVE_DEMO_STAGES[0];
-  const activeTool = MCP_TOOL_SPECIMENS[selectedTool];
+  const scrollStoryTo = (nextIdx: number) => {
+    const clamped = Math.max(0, Math.min(STORY_SLIDES.length - 1, nextIdx));
+    setStoryIdx(clamped);
+    const track = storyTrackRef.current;
+    if (!track) return;
+    const card = track.children[clamped] as HTMLElement | undefined;
+    if (card) {
+      track.scrollTo({ left: card.offsetLeft, behavior: 'smooth' });
+    }
+  };
 
+  const handleStoryScroll = () => {
+    const track = storyTrackRef.current;
+    if (!track) return;
+    const step = 584; // 560px plate + 24px gap
+    const idx = Math.round(track.scrollLeft / step);
+    setStoryIdx(Math.max(0, Math.min(STORY_SLIDES.length - 1, idx)));
+  };
+
+  const activeDemo = LIVE_DEMO_STAGES.find((s) => s.num === previewStage) ?? LIVE_DEMO_STAGES[0];
   const previewFolders =
     previewStage === 4
       ? SPECTRUM_FOLDERS.filter((f) => f.name !== 'Tide logger').map((f) =>
@@ -338,37 +263,32 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
         : SPECTRUM_FOLDERS;
 
   return (
-    <div ref={scrollerRef} className="ac-showcase-scroll">
-      {/* 1px TOP SPECTRUM SCROLL PROGRESS HAIRLINE */}
-      <div className="ac-scroll-progress" style={{ transform: `scaleX(${pageProgress})` }} />
-
-      {/* FIXED MINDCORPUS TOP NAV WITH INTERACTIVE PARTICLE CONSTELLATION WORDMARK */}
-      <header className={`ac-showcase-nav ${scrolledPastHero ? 'scrolled' : ''}`}>
+    <div className="mc-page">
+      {/* FIXED MINDCORPUS TOP NAV — pure mix-blend-mode: difference, zero glass blur, zero light mode */}
+      <header className="mc-nav">
         <BrandConstellation
           settled={scrolledPastHero}
           onClick={(e) => {
             e.preventDefault();
-            scrollerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
             window.history.replaceState(null, '', '#home');
           }}
         />
 
-        <nav className="ac-showcase-links" aria-label="Primary">
-          <a href="#sc-pillars" className="ac-showcase-link" onClick={scrollToSection('sc-pillars')}>Features</a>
-          <a href="#sc-talk" className="ac-showcase-link" onClick={scrollToSection('sc-talk')}>Talk to it</a>
-          <a href="#sc-instruments" className="ac-showcase-link" onClick={scrollToSection('sc-instruments')}>Instruments</a>
-          <a href="#sc-features" className="ac-showcase-link" onClick={scrollToSection('sc-features')}>Architecture</a>
-          <a href="#sc-questions" className="ac-showcase-link" onClick={scrollToSection('sc-questions')}>Questions</a>
-          <a href="#sc-local" className="ac-showcase-link" onClick={scrollToSection('sc-local')}>Local</a>
-          <button className="ac-showcase-outline-btn" onClick={() => onLaunchApp()}>
+        <nav className="mc-nav-links" aria-label="Primary">
+          <a href="#sc-features" className="mc-nav-link" onClick={scrollToId('sc-features')}>Features</a>
+          <a href="#sc-talk" className="mc-nav-link" onClick={scrollToId('sc-talk')}>Talk to it</a>
+          <a href="#sc-questions" className="mc-nav-link" onClick={scrollToId('sc-questions')}>Questions</a>
+          <a href="#sc-local" className="mc-nav-link" onClick={scrollToId('sc-local')}>Local</a>
+          <button className="mc-nav-cta" onClick={() => onLaunchApp()}>
             Open App
           </button>
         </nav>
       </header>
 
-      {/* FULL-BLEED 100SVH STICKY 24,000-STAR RADIANT CONNECTOME HERO (MindsightBrain UNTOUCHED) */}
-      <section id="sc-hero" className="ac-hero-track">
-        <div className="ac-hero-sticky">
+      {/* FULL-BLEED STICKY 24,000-STAR RADIANT CONNECTOME HERO (MindsightBrain.tsx 100% UNTOUCHED) */}
+      <section id="sc-hero" className="mc-hero-track">
+        <div className="mc-hero-sticky">
           <div className="ac-hero-canvas">
             <MindsightBrain
               mode="hero"
@@ -384,83 +304,142 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
             />
           </div>
 
-          <div className="ac-hero-copy">
-            <h1 className="ac-hero-h1">
+          <div className="mc-hero-copy">
+            <div className="mc-label mc-hero-kicker">LOCAL-FIRST SECOND BRAIN · ON YOUR DEVICE</div>
+            <h1 className="mc-hero-h1">
               Your Mind,
               <br />
               Sealed
               <br />
               Locally.
             </h1>
+            <div className="mc-hero-qual">
+              Runs 100% on your Mac. Zero cloud. Verifiable offline.
+            </div>
           </div>
 
-          {/* MindCorpus signature whisper-thin 1px vertical breathing hairline tick (no template text) */}
           <div
             className="ac-hero-tick"
             aria-hidden="true"
             style={{ opacity: Math.max(0, 0.72 - scrollP * 3.5) }}
           />
 
-          <button
-            className="ac-hero-words-dot"
-            aria-pressed={heroWords}
-            aria-label="Words on the brain"
-            title={heroWords ? 'Hide words on the brain' : 'Show words on the brain'}
-            onClick={() => setHeroWords((v) => !v)}
-          />
+          <div className="mc-hero-controls">
+            <a href="#sc-overview" className="mc-hero-skip" onClick={scrollToId('sc-overview')}>
+              Skip
+            </a>
+            <button
+              className="mc-hero-words-dot"
+              aria-pressed={heroWords}
+              aria-label="Words on the brain"
+              title={heroWords ? 'Hide words on the brain' : 'Show words on the brain'}
+              onClick={() => setHeroWords((v) => !v)}
+            />
+          </div>
         </div>
       </section>
 
-      {/* EDITORIAL STORY SECTIONS */}
-      <div className="ac-editorial-body">
-        {/* 1. STATEMENT + 3-STEP ARCHITECTURAL PIPELINE */}
-        <section id="sc-pillars" className="ac-ed-section ac-reveal">
-          <div className="ac-ed-kicker">LOCAL-FIRST SECOND BRAIN · ON YOUR DEVICE</div>
-          <h2 className="ac-ed-h2">An Obsidian you never have to organise.</h2>
-          <div className="ac-spectrum-short" />
+      {/* MAIN EDITORIAL FLOW */}
+      <main className="mc-main">
+        {/* 1. APP OVERVIEW + 3 OPEN STEPS (PURE #000/#FFF, 1px SOLID #FFF TOP RULES, ZERO BOXES) */}
+        <section id="sc-overview" className="mc-wrap mc-sec mc-sec-first">
+          <h2 className="mc-hm-line">
+            AddyCorpus is an app that builds a second brain from your own record, and organises it for you.
+          </h2>
 
-          <div className="ac-ed-grid-3">
-            <div className="ac-ed-col">
-              <div className="ac-mono-label">01 · CONNECT</div>
-              <h3>Capture where you already think</h3>
+          <div className="mc-hm-steps">
+            <div className="mc-step">
+              <h3>Connect your record</h3>
               <p>
-                Opt-in local watchers for Claude Code, Codex, Antigravity, Gemini CLI, LM Studio, Obsidian vaults, and live web chats via the Chrome extension. Every connector stays off until you enable it.
+                Switch on local watchers for Claude Code, Codex, Antigravity, Gemini CLI, Obsidian, and web chats. Every source stays off until you enable it.
               </p>
-              <div className="ac-ed-col-meta">8 OPT-IN WATCHERS · READ-ONLY</div>
+              <a href="#sc-features" className="mc-under-link" onClick={scrollToId('sc-features')}>
+                See features
+              </a>
             </div>
-            <div className="ac-ed-col">
-              <div className="ac-mono-label">02 · SEAL & MAP</div>
-              <h3>Watch the brain grow in real time</h3>
+
+            <div className="mc-step">
+              <h3>Watch the brain grow</h3>
               <p>
-                Secrets are redacted before hitting disk. Every entry is append-only SHA-256 chained, embedded locally, and mapped into a living 3D brain you can morph into semantic clusters.
+                Secrets are redacted before hitting SQLite. Entries seal into an append-only SHA-256 chain and map into a 3D brain you can morph into clusters.
               </p>
-              <div className="ac-ed-col-meta">SHA-256 CHAIN · AES-256-GCM VAULT</div>
+              <a href="#sc-local" className="mc-under-link" onClick={scrollToId('sc-local')}>
+                Run locally
+              </a>
             </div>
-            <div className="ac-ed-col">
-              <div className="ac-mono-label">03 · TALK TO IT</div>
-              <h3>Let your AI drive the window</h3>
+
+            <div className="mc-step">
+              <h3>Talk to it over MCP</h3>
               <p>
-                Bridge any assistant over the built-in 26-tool MCP server to isolate periods in the 3D brain, build 6-mode tables, draft source-cited living-note diffs, or verify résumé claims.
+                Let any AI assistant drive the window directly — isolating periods in the brain, building tables, proposing note diffs, or verifying résumé claims.
               </p>
-              <div className="ac-ed-col-meta">26 MCP TOOLS · REVERSIBLE UNDO</div>
+              <a href="#sc-talk" className="mc-under-link" onClick={scrollToId('sc-talk')}>
+                See the walkthrough
+              </a>
             </div>
+          </div>
+
+          <details className="mc-more">
+            <summary>Read more</summary>
+            <p>
+              Everything stays inside a single local directory (<code>~/.addycorpus</code>) using Node 22 SQLite WAL storage and local embeddings. Sensitive thoughts can be locked inside a PBKDF2 + AES-256-GCM Private Vault, and any folder can be exported as an encrypted <code>.addyspace.json</code> archive.
+            </p>
+          </details>
+        </section>
+
+        {/* 2. OTTO LOEWI HORIZONTAL SCROLL-SNAP POSTER GALLERY (560px BESPOKE SWISS PLATES) */}
+        <section id="sc-story" className="mc-wrap mc-sec mc-rule-top">
+          <div className="mc-story-head">
+            <div>
+              <div className="mc-label">STORY</div>
+              <h2 className="mc-story-h2">He lost an experiment in his own handwriting.</h2>
+            </div>
+            <div className="mc-story-controls">
+              <span className="mc-label">
+                {String(storyIdx + 1).padStart(2, '0')} / {String(STORY_SLIDES.length).padStart(2, '0')}
+              </span>
+              <button
+                type="button"
+                className="mc-hair-btn"
+                disabled={storyIdx === 0}
+                onClick={() => scrollStoryTo(storyIdx - 1)}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                className="mc-hair-btn"
+                disabled={storyIdx === STORY_SLIDES.length - 1}
+                onClick={() => scrollStoryTo(storyIdx + 1)}
+              >
+                Next
+              </button>
+            </div>
+          </div>
+
+          <div
+            ref={storyTrackRef}
+            className="mc-story-slides"
+            onScroll={handleStoryScroll}
+          >
+            {STORY_SLIDES.map((s) => (
+              <figure key={s.num} className="mc-story-slide">
+                <div className="mc-plate-frame">{s.renderArt()}</div>
+                <figcaption className="mc-plate-cap">
+                  <div className="mc-label">{s.num} · {s.tag}</div>
+                  <h3>{s.caption}</h3>
+                  <p>{s.sub}</p>
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </section>
 
-        {/* 2. AUTHENTIC MINDCORPUS SPLIT-MONOLITH "TALK TO IT" 6-STAGE INTERACTIVE DEMONSTRATION */}
-        <section id="sc-talk" className="ac-ed-section ac-reveal">
-          <div className="ac-section-head-row">
-            <div>
-              <div className="ac-ed-kicker">TALK TO IT · 6 LIVE MCP WORKFLOWS</div>
-              <h2 className="ac-ed-h2">Your AI, wired directly to the screen.</h2>
-            </div>
-            <button className="ac-showcase-outline-btn" style={{ padding: '9px 18px' }} onClick={() => onLaunchApp(previewStage)}>
-              Launch Stage {previewStage} Live
-            </button>
-          </div>
-          <div className="ac-spectrum-short" />
+        {/* 3. PURE MINDCORPUS SPLIT-MONOLITH "TALK TO IT" 6-STAGE INTERACTIVE DEMONSTRATION */}
+        <section id="sc-talk" className="mc-wrap mc-sec mc-rule-top">
+          <div className="mc-label">TALK TO IT</div>
+          <h2 className="mc-story-h2">Your AI, wired directly to the screen.</h2>
 
-          {/* Exact mindcorpus.org/#tutorial split-monolith composition: App Window | 20px gap | Your AI | Stage Rail */}
           <div className="ac-mc-split">
             {/* MONOLITH 1: APP WINDOW */}
             <div className="ac-mc-app-monolith">
@@ -483,7 +462,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                     {item}
                   </div>
                 ))}
-                <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid var(--faint)', fontSize: 9.5, letterSpacing: '0.09em', color: 'var(--muted)' }}>
+                <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid var(--faint)', fontSize: 9.5, letterSpacing: '0.09em', color: 'rgba(255,255,255,0.55)' }}>
                   NO AI RUNNING NOW
                 </div>
               </div>
@@ -499,13 +478,13 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                 {previewStage === 2 ? (
                   <div className="ac-mini-table-wrap">
                     <div>
-                      <div className="ac-mono-label" style={{ marginBottom: 14, color: 'var(--ink)' }}>
+                      <div className="mc-label" style={{ marginBottom: 14 }}>
                         TABLE · PROJECTS BY MONTH
                       </div>
                       <div className="ac-mini-table-grid">
                         <div />
                         {DOT_MATRIX_MONTHS.map((m) => (
-                          <div key={m} className="ac-mono-label" style={{ fontSize: 9, textAlign: 'center' }}>{m}</div>
+                          <div key={m} className="mc-label" style={{ fontSize: 9, textAlign: 'center', opacity: 0.7 }}>{m}</div>
                         ))}
                         {SPECTRUM_FOLDERS.map((f, rIdx) => (
                           <React.Fragment key={f.name}>
@@ -524,10 +503,6 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                         ))}
                       </div>
                     </div>
-                    <div className="ac-mini-table-foot">
-                      <span>242 ENTRIES · 8 FOLDERS · 12 MONTHS</span>
-                      <span>DOT MATRIX · 1 OF 6 FORMS</span>
-                    </div>
                   </div>
                 ) : previewStage === 3 ? (
                   <div className="ac-mini-drawer-scene">
@@ -535,11 +510,11 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                       <MiniAnatomicalBrainCanvas stage={3} dimmed />
                     </div>
                     <div className="ac-mini-drawer-card">
-                      <div className="ac-mono-label" style={{ marginBottom: 6 }}>AN ENTRY</div>
-                      <div style={{ fontFamily: 'var(--display)', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>
+                      <div className="mc-label" style={{ marginBottom: 6, opacity: 0.7 }}>AN ENTRY</div>
+                      <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>
                         Harbour sensor budget
                       </div>
-                      <div className="ac-mono-label" style={{ fontSize: 10, marginTop: 4, marginBottom: 16 }}>
+                      <div className="mc-label" style={{ fontSize: 10, marginTop: 4, marginBottom: 16, opacity: 0.6 }}>
                         NOTE · 14 APRIL 2026 · YOUR WORDS
                       </div>
                       <div style={{ fontSize: 14, lineHeight: 1.65, padding: '14px 0', borderTop: '1px solid var(--faint)', borderBottom: '1px solid var(--faint)' }}>
@@ -548,14 +523,14 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                         <span className="ac-diff-ins">400</span> pounds for phase one fabrication.
                       </div>
                       <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        <div className="ac-mono-label" style={{ fontSize: 9.5 }}>HISTORY · APPEND-ONLY SHA-256</div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '7px 10px', border: '1px solid var(--ink)' }}>
+                        <div className="mc-label" style={{ fontSize: 9.5, opacity: 0.65 }}>HISTORY · APPEND-ONLY SHA-256</div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '7px 10px', border: '1px solid #fff' }}>
                           <span><strong>Version 2</strong>, by an agent</span>
-                          <span className="ac-mono-label" style={{ fontSize: 10 }}>TODAY</span>
+                          <span className="mc-label" style={{ fontSize: 10 }}>TODAY</span>
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '7px 10px', border: '1px solid var(--faint)', color: 'var(--muted)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '7px 10px', border: '1px solid rgba(255,255,255,0.22)', opacity: 0.7 }}>
                           <span>Version 1, your words</span>
-                          <span className="ac-mono-label" style={{ fontSize: 10 }}>14 APR 2026</span>
+                          <span className="mc-label" style={{ fontSize: 10 }}>14 APR 2026</span>
                         </div>
                       </div>
                     </div>
@@ -566,8 +541,8 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                       <MiniAnatomicalBrainCanvas stage={6} dimmed />
                     </div>
                     <div className="ac-mini-drawer-card">
-                      <div className="ac-mono-label" style={{ marginBottom: 4 }}>REVIEW · 12 NOTES REVIEWED</div>
-                      <div style={{ fontFamily: 'var(--display)', fontSize: 19, fontWeight: 700, marginBottom: 14 }}>
+                      <div className="mc-label" style={{ marginBottom: 4, opacity: 0.7 }}>REVIEW · 12 NOTES REVIEWED</div>
+                      <div style={{ fontSize: 19, fontWeight: 700, marginBottom: 14 }}>
                         10 updated · 2 still hold
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -589,7 +564,6 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                     </div>
                   </div>
                 ) : (
-                  /* STAGES 1, 4, 5: 2,100-POINT SCULPTED ANATOMICAL BRAIN CANVAS + BORDERLESS HUD */
                   <div className="ac-mini-brain-stage">
                     <div className="ac-mini-brain-viewport">
                       <MiniAnatomicalBrainCanvas stage={previewStage} />
@@ -616,7 +590,6 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                         })}
                       </div>
 
-                      {/* Mini Spectrogram with Spring bracket on Stage 1 */}
                       <div style={{ position: 'relative', width: 152, height: 34, display: 'flex', alignItems: 'flex-end', gap: 2 }}>
                         {Array.from({ length: 38 }).map((_, bi) => {
                           const inSpring = previewStage === 1 && bi >= 13 && bi <= 22;
@@ -653,7 +626,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
               </div>
             </div>
 
-            {/* MONOLITH 2: YOUR AI PANEL (SEPARATED BY 20px PURE-BLACK GALLERY GAP) */}
+            {/* MONOLITH 2: YOUR AI PANEL */}
             <div className="ac-mc-ai-monolith">
               <div className="ac-ai-header" style={{ fontSize: 15 }}>Your AI</div>
               <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14, flex: 1 }}>
@@ -664,16 +637,14 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
                 </div>
                 <div className="ac-msg-ai" style={{ fontSize: 13.5 }}>{activeDemo.reply}</div>
               </div>
-              {/* Authentic MindCorpus rounded composer pill with blinking caret & mic icon */}
               <div style={{ padding: '0 16px 16px' }}>
                 <button
                   type="button"
                   className="ac-mc-composer-pill"
                   onClick={() => onLaunchApp(previewStage)}
-                  title="Open live interactive Your AI panel in Workspace"
+                  title="Open live Workspace"
                 >
                   <span className="ac-mc-caret" />
-                  <span className="ac-mc-composer-hint">Try live in Workspace</span>
                   <span className="ac-mc-mic" aria-hidden="true">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                       <rect x="9" y="2" width="6" height="12" rx="3" />
@@ -685,7 +656,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
               </div>
             </div>
 
-            {/* FAR-RIGHT 34px STAGE RAIL (QUIET NUMBERS + RED-OUTLINED PLAY BUTTON) */}
+            {/* FAR-RIGHT STAGE RAIL */}
             <div className="ac-mc-stage-rail">
               {LIVE_DEMO_STAGES.map((st) => (
                 <button
@@ -711,225 +682,43 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
             </div>
           </div>
 
-          <div className="ac-mc-demo-caption">
+          <div className="mc-demo-foot">
             <span>This is a demonstration on an invented record.</span>
-            <span className="ac-mono-label">STAGE 0{previewStage} / 06 · {activeDemo.label.toUpperCase()}</span>
+            <button type="button" className="mc-under-link-btn" onClick={() => onLaunchApp(previewStage)}>
+              Open interactive workspace →
+            </button>
           </div>
         </section>
 
-        {/* 3. INTERACTIVE SCIENTIFIC INSTRUMENTS GALLERY (WAVES · PROOFS · PRIVACY · MCP) */}
-        <section id="sc-instruments" className="ac-ed-section ac-reveal">
-          <div className="ac-ed-kicker">INSTRUMENTS · LIVE ON-DEVICE TELEMETRY</div>
-          <h2 className="ac-ed-h2">Built like a scientific instrument, not a note app.</h2>
-          <div className="ac-spectrum-short" />
+        {/* 4. OBSIDIAN POSITIONING: 3x2 OPEN TYPOGRAPHIC GRID + HIGH-CONTRAST COMPARISON TABLE */}
+        <section id="sc-features" className="mc-wrap mc-sec mc-rule-top">
+          <h2 className="mc-hm-line">An Obsidian you never have to organise.</h2>
 
-          <div className="ac-inst-tabs" role="tablist">
-            {(
-              [
-                ['waves', '01 · KNOWLEDGE WAVES'],
-                ['proofs', '02 · SHA-256 PROOF CHAIN'],
-                ['privacy', '03 · PRE-DISK REDACTION'],
-                ['mcp', '04 · 26-TOOL MCP SERVER'],
-              ] as Array<[InstrumentTab, string]>
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                role="tab"
-                aria-selected={instrumentTab === id}
-                className={`ac-inst-tab ${instrumentTab === id ? 'active' : ''}`}
-                onClick={() => setInstrumentTab(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="ac-inst-panel">
-            {instrumentTab === 'waves' && <LivingWavesCanvas />}
-
-            {instrumentTab === 'proofs' && (
-              <div className="ac-inst-proofs">
-                <div className="ac-mono-label" style={{ color: 'var(--ink)', marginBottom: 16 }}>
-                  APPEND-ONLY HASH CHAIN · ZERO-DEPENDENCY OFFLINE VERIFICATION
-                </div>
-                <div className="ac-proof-chain-grid">
-                  {[
-                    { seq: '#240', title: 'LoRa SX1262 thermal drift test', prev: '4c9e...b102', hash: '8a1f...d390', ts: '2026-04-12 03:14 UTC' },
-                    { seq: '#241', title: 'Harbour sensor budget (v1 sealed)', prev: '8a1f...d390', hash: '3e7b...9c41', ts: '2026-04-14 09:42 UTC' },
-                    { seq: '#242', title: 'Harbour sensor budget (v2 agent diff)', prev: '3e7b...9c41', hash: '9f84...71e4', ts: '2026-04-14 09:45 UTC' },
-                  ].map((blk) => (
-                    <div key={blk.seq} className="ac-proof-block">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-                        <span className="ac-mono-label" style={{ color: 'var(--ink)' }}>ENTRY {blk.seq}</span>
-                        <span className="ac-pill green">VERIFIED</span>
-                      </div>
-                      <div style={{ fontSize: 14.5, fontWeight: 600, marginBottom: 12 }}>{blk.title}</div>
-                      <div className="ac-proof-kv">
-                        <span>PREV</span><code>{blk.prev}</code>
-                      </div>
-                      <div className="ac-proof-kv">
-                        <span>SHA-256</span><code style={{ color: '#2EE6D6' }}>{blk.hash}</code>
-                      </div>
-                      <div className="ac-proof-kv">
-                        <span>SEALED</span><code>{blk.ts}</code>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="ac-inst-foot">
-                  <span>MERKLE ROOT · 0x7c14e9a20b5d...88f1 · OPENTIMESTAMPS READY</span>
-                  <code>node scripts/verify-proof.mjs proof.json → VALID</code>
-                </div>
-              </div>
-            )}
-
-            {instrumentTab === 'privacy' && (
-              <div className="ac-inst-privacy">
-                <div className="ac-mono-label" style={{ color: 'var(--ink)', marginBottom: 16 }}>
-                  PRE-INGESTION SCRUBBER · RUNS IN MEMORY BEFORE SQLITE WRITE
-                </div>
-                <div className="ac-privacy-compare">
-                  <div className="ac-privacy-pane">
-                    <div className="ac-mono-label" style={{ marginBottom: 10 }}>RAW CAPTURE STREAM (NEVER WRITTEN TO DISK)</div>
-                    <pre className="ac-privacy-code">
-{`export OPENAI_API_KEY="sk-proj-9K4x...mQ82L"
-Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
------BEGIN OPENSSH PRIVATE KEY-----
-Note: Sister's blood panel results came back...`}
-                    </pre>
-                  </div>
-                  <div className="ac-privacy-pane">
-                    <div className="ac-mono-label" style={{ marginBottom: 10, color: '#7CFF6B' }}>SEALED RECORD IN ~/.ADDYCORPUS</div>
-                    <pre className="ac-privacy-code">
-{`export OPENAI_API_KEY="`}<span className="ac-diff-ins">[REDACTED_OPENAI_KEY]</span>{`"
-Authorization: Bearer `}<span className="ac-diff-ins">[REDACTED_JWT]</span>{`
-`}<span className="ac-diff-ins">[REDACTED_PRIVATE_KEY]</span>{`
-`}<span className="ac-diff-del">HELD BACK · THIRD-PARTY HEALTH RULE</span>
-                    </pre>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {instrumentTab === 'mcp' && (
-              <div className="ac-inst-mcp">
-                <div className="ac-mcp-list">
-                  {MCP_TOOL_SPECIMENS.map((t, i) => (
-                    <button
-                      key={t.name}
-                      className={`ac-mcp-item ${selectedTool === i ? 'active' : ''}`}
-                      onClick={() => setSelectedTool(i)}
-                    >
-                      <span className="ac-mono-label" style={{ color: selectedTool === i ? 'var(--ink)' : 'var(--muted)' }}>
-                        {t.name}
-                      </span>
-                      <span style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.45 }}>{t.desc}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="ac-mcp-inspector">
-                  <div className="ac-mono-label" style={{ marginBottom: 8 }}>STDIO JSON-RPC · REQUEST</div>
-                  <pre className="ac-privacy-code" style={{ marginBottom: 16 }}>
-{`tools/call → ${activeTool.name}
-${activeTool.call}`}
-                  </pre>
-                  <div className="ac-mono-label" style={{ marginBottom: 8, color: '#2EE6D6' }}>LIVE DAEMON RESPONSE</div>
-                  <pre className="ac-privacy-code">{activeTool.result}</pre>
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* 4. INTERACTIVE OTTO LOEWI 1921 STORY */}
-        <section className="ac-ed-section ac-reveal">
-          <div className="ac-ed-split">
-            <div>
-              <div className="ac-ed-kicker">{slide.year}</div>
-              <div className="ac-loewi-index">0{slideIdx + 1}</div>
-              <h2 className="ac-ed-h2" style={{ maxWidth: 460 }}>{slide.title}</h2>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 28 }}>
-              <p className="ac-ed-story-body">{slide.body}</p>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid var(--faint)', paddingTop: 18 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {LOEWI_SLIDES.map((s, idx) => (
-                    <button
-                      key={s.year}
-                      aria-label={`Slide ${idx + 1}`}
-                      className={`ac-loewi-pip ${idx === slideIdx ? 'active' : ''}`}
-                      onClick={() => setSlideIdx(idx)}
-                    />
-                  ))}
-                </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    className="ac-btn"
-                    disabled={slideIdx === 0}
-                    style={{ opacity: slideIdx === 0 ? 0.35 : 1 }}
-                    onClick={() => setSlideIdx((i) => Math.max(0, i - 1))}
-                  >
-                    Back
-                  </button>
-                  <button
-                    className="ac-btn primary"
-                    onClick={() =>
-                      slideIdx < LOEWI_SLIDES.length - 1 ? setSlideIdx((i) => i + 1) : onLaunchApp()
-                    }
-                  >
-                    {slideIdx < LOEWI_SLIDES.length - 1 ? 'Next' : 'Open Workspace'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 5. SWISS 2-COLUMN ARCHITECTURE + OBSIDIAN MATRIX */}
-        <section id="sc-features" className="ac-ed-section ac-reveal">
-          <div className="ac-ed-kicker">ARCHITECTURE</div>
-          <h2 className="ac-ed-h2">Built for permanent personal ownership.</h2>
-          <div className="ac-spectrum-short" />
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 48, marginTop: 36 }}>
-            {FEATURE_BLOCKS.map((blk) => (
-              <div key={blk.kicker} className="ac-ed-feature-row">
-                <div>
-                  <div className="ac-mono-label">{blk.kicker}</div>
-                  <h3 style={{ margin: '10px 0 0', fontFamily: 'var(--display)', fontSize: 25, fontWeight: 700, letterSpacing: '-0.025em' }}>
-                    {blk.title}
-                  </h3>
-                </div>
-                <div className="ac-grid-2">
-                  {blk.items.map((it) => (
-                    <div key={it.head}>
-                      <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>{it.head}</div>
-                      <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.62, color: 'var(--muted)' }}>
-                        {it.copy}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+          <div className="mc-why-grid">
+            {WHY_GRID.map((item) => (
+              <div key={item.title} className="mc-why-cell">
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
               </div>
             ))}
           </div>
 
-          <div style={{ marginTop: 72 }}>
-            <div className="ac-mono-label" style={{ marginBottom: 16 }}>DESIGNED TO RUN SIDE BY SIDE</div>
-            <table className="ac-compare-table">
+          <div className="mc-vs-wrap">
+            <div className="mc-label" style={{ marginBottom: 18 }}>DESIGNED TO RUN SIDE BY SIDE</div>
+            <table className="mc-vs-table">
               <thead>
                 <tr>
-                  <th>CAPABILITY</th>
-                  <th>ADDYCORPUS</th>
-                  <th>OBSIDIAN</th>
+                  <th>Capability</th>
+                  <th>Obsidian</th>
+                  <th>AddyCorpus</th>
                 </tr>
               </thead>
               <tbody>
-                {COMPARISON_ROWS.map(([cap, ac, obs]) => (
+                {COMPARISON_ROWS.map(([cap, obs, ac]) => (
                   <tr key={cap}>
                     <td>{cap}</td>
-                    <td style={{ color: 'var(--ink)', fontWeight: 600 }}>{ac}</td>
-                    <td style={{ color: 'var(--muted)' }}>{obs}</td>
+                    <td className="mc-vs-muted">{obs}</td>
+                    <td className="mc-vs-strong">{ac}</td>
                   </tr>
                 ))}
               </tbody>
@@ -937,56 +726,45 @@ ${activeTool.call}`}
           </div>
         </section>
 
-        {/* 6. AUTHENTIC MINDCORPUS QUESTIONS LAYOUT (DIRECT VISIBLE ANSWER + "+ READ MORE") */}
-        <section id="sc-questions" className="ac-ed-section ac-reveal">
-          <div className="ac-ed-kicker">QUESTIONS</div>
-          <h2 className="ac-ed-h2">Straight answers.</h2>
-          <p className="ac-page-sub" style={{ marginBottom: 18 }}>
-            Plain statements about how AddyCorpus captures, seals, and stores your record locally.
-          </p>
-          <div className="ac-spectrum-short" />
+        {/* 5. COMPACT 2x2 OPEN FAQ GRID (PURE MINDCORPUS .faq-list) */}
+        <section id="sc-questions" className="mc-wrap mc-sec mc-rule-top">
+          <div className="mc-label">QUESTIONS</div>
+          <h2 className="mc-hm-line" style={{ marginTop: 12 }}>Straight answers.</h2>
 
-          <div style={{ marginTop: 36 }}>
-            {QUESTIONS_LIST.map((item, idx) => {
-              const isMore = Boolean(expandedQ[idx]);
-              return (
-                <article key={item.q} className="ac-q-item">
-                  <h3 className="ac-q-title">{item.q}</h3>
-                  <p className="ac-q-short">{item.short}</p>
-                  <div className="ac-q-more-row">
-                    <button
-                      type="button"
-                      className="ac-q-more-btn"
-                      aria-expanded={isMore}
-                      onClick={() => setExpandedQ((prev) => ({ ...prev, [idx]: !prev[idx] }))}
-                    >
-                      <span>{isMore ? '−' : '+'}</span>
-                      <span>{isMore ? 'Read less' : 'Read more'}</span>
-                    </button>
-                    {isMore && <p className="ac-q-deep">{item.more}</p>}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <dl className="mc-faq-grid">
+            {FAQ_GRID.map((item) => (
+              <div key={item.q} className="mc-faq-cell">
+                <dt>{item.q}</dt>
+                <dd>{item.a}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <details className="mc-more">
+            <summary>How do Claude Code, Codex, and Antigravity connect over MCP?</summary>
+            <p>
+              Add the single stdio server block from <strong>More → MCP Server</strong> to your assistant configuration. Once connected, your AI can query hybrid lexical + vector memory, isolate periods in the 3D brain, render 6-mode tables, propose attributed diffs, and run offline résumé claim checks.
+            </p>
+          </details>
         </section>
 
-        {/* 7. RUN LOCALLY ON DEVICE */}
-        <section id="sc-local" className="ac-ed-section ac-reveal">
-          <div className="ac-ed-split">
+        {/* 6. RUN LOCALLY ON MACOS (ZERO HORIZONTAL CLIPPING) */}
+        <section id="sc-local" className="mc-wrap mc-sec mc-rule-top">
+          <div className="mc-local-grid">
             <div>
-              <div className="ac-ed-kicker">ON YOUR MAC</div>
-              <h2 className="ac-ed-h2">Run the full local daemon & MCP server.</h2>
-              <p className="ac-page-sub">
-                Clone on macOS to unlock Node 22 SQLite WAL storage, live AI CLI watchers, Obsidian vault sync, Chrome extension capture, and the 26-tool MCP server.
+              <div className="mc-label">ON YOUR MAC</div>
+              <h2 className="mc-hm-line" style={{ marginTop: 12 }}>
+                Run the local daemon and 26-tool MCP server on device.
+              </h2>
+              <p className="mc-local-copy">
+                Clone on macOS with Node 22 to unlock SQLite WAL storage, live AI CLI watchers, Obsidian vault sync, and the Chrome web-capture extension.
               </p>
-              <div style={{ marginTop: 28, display: 'flex', gap: 10 }}>
-                <button className="ac-btn primary" style={{ padding: '11px 22px' }} onClick={() => onLaunchApp()}>
-                  Launch Workspace
+              <div className="mc-local-actions">
+                <button className="mc-solid-btn" onClick={() => onLaunchApp()}>
+                  Open Workspace
                 </button>
                 <a
-                  className="ac-btn"
-                  style={{ padding: '11px 18px', textDecoration: 'none' }}
+                  className="mc-hair-btn"
                   href="https://github.com/aditya-misra346/AddyCorpus"
                   target="_blank"
                   rel="noreferrer"
@@ -996,12 +774,13 @@ ${activeTool.call}`}
               </div>
             </div>
 
-            <div className="ac-ed-code-wrap">
-              <div className="ac-ed-code-head">
-                <span className="ac-mono-label" style={{ fontSize: 10 }}>MACOS · NODE 22 · ZERO CLOUD</span>
+            <div className="mc-code-monolith">
+              <div className="mc-code-head">
+                <span className="mc-label">MACOS · NODE 22 · ZERO CLOUD</span>
                 <button
-                  className="ac-btn"
-                  style={{ padding: '3px 9px', fontSize: 11 }}
+                  type="button"
+                  className="mc-under-link-btn"
+                  style={{ fontSize: 12 }}
                   onClick={() => {
                     void navigator.clipboard.writeText(LOCAL_CMD);
                     setCopiedCmd(true);
@@ -1011,30 +790,76 @@ ${activeTool.call}`}
                   {copiedCmd ? 'Copied' : 'Copy'}
                 </button>
               </div>
-              <pre className="ac-ed-code">{LOCAL_CMD}</pre>
+              <pre className="mc-code-pre">{LOCAL_CMD}</pre>
             </div>
           </div>
         </section>
 
-        <footer className="ac-ed-footer">
-          <div className="ac-showcase-brand">
-            <b>Addy</b>Corpus
-          </div>
-          <div style={{ display: 'flex', gap: 24, alignItems: 'center', fontSize: 13 }}>
-            <button className="ac-ai-banner-undo" style={{ textDecoration: 'none', fontWeight: 400 }} onClick={() => onLaunchApp()}>
-              Open Workspace
-            </button>
-            <a
-              href="https://github.com/aditya-misra346/AddyCorpus"
-              target="_blank"
-              rel="noreferrer"
-              style={{ color: 'var(--muted)', textDecoration: 'none' }}
-            >
-              GitHub
-            </a>
-          </div>
-        </footer>
-      </div>
+        {/* 7. MONUMENTAL CLOSING STATEMENT + FULL-WIDTH SPECTRUM-HOVER CTA (MINDCORPUS .paid FINALE) */}
+        <section className="mc-finale">
+          <h2 className="mc-finale-h2">
+            The second brain that <em>builds itself.</em>
+          </h2>
+
+          <button type="button" className="mc-finale-cta" onClick={() => onLaunchApp()}>
+            <span className="mc-label">OPEN WORKSPACE</span>
+            <span className="mc-finale-cta-go">Launch AddyCorpus →</span>
+          </button>
+        </section>
+
+        {/* 8. TWO-COLUMN CONTENTS INDEX (MINDCORPUS .toc WITH SPECTRUM HOVER HEADINGS) */}
+        <section className="mc-wrap mc-toc-sec">
+          <div className="mc-label">CONTENTS</div>
+          <ol className="mc-toc-grid">
+            {TOC_ITEMS.map((item) => (
+              <li key={item.title} className="mc-toc-item">
+                {item.action === 'app' ? (
+                  <button type="button" className="mc-toc-link" onClick={() => onLaunchApp()}>
+                    <div>
+                      <h3>{item.title}</h3>
+                      <p>{item.sub}</p>
+                    </div>
+                    <span className="mc-toc-arrow" aria-hidden="true">→</span>
+                  </button>
+                ) : (
+                  <a
+                    href={item.href}
+                    className="mc-toc-link"
+                    onClick={scrollToId(item.href.replace('#', ''))}
+                  >
+                    <div>
+                      <h3>{item.title}</h3>
+                      <p>{item.sub}</p>
+                    </div>
+                    <span className="mc-toc-arrow" aria-hidden="true">→</span>
+                  </a>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      </main>
+
+      {/* FULL-BLEED 3-COLUMN MINDCORPUS FOOTER (PERFECTLY ALIGNED TO --gut) */}
+      <footer className="mc-footer">
+        <div className="mc-footer-switches">
+          <button type="button" className="mc-footer-sq" onClick={() => onLaunchApp(1)} title="Brain stage">1</button>
+          <button type="button" className="mc-footer-sq" onClick={() => onLaunchApp(2)} title="Tables stage">2</button>
+          <button type="button" className="mc-footer-sq" onClick={() => onLaunchApp(6)} title="Review stage">3</button>
+        </div>
+        <div className="mc-footer-mid">
+          100% LOCAL-FIRST · ZERO CLOUD · APPEND-ONLY SHA-256
+        </div>
+        <div className="mc-footer-right">
+          <a
+            href="https://github.com/aditya-misra346/AddyCorpus"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GITHUB
+          </a>
+        </div>
+      </footer>
     </div>
   );
 };

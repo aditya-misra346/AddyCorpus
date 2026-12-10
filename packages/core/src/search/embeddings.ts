@@ -89,9 +89,9 @@ export function decodeEmbedding(buf: Uint8Array | Buffer | null): Float32Array {
 }
 
 /**
- * Projects an entry onto both its anatomical 3D brain position (cerebral cortex lobes for
- * distilled notes/knowledge, cerebellum for creative/practice clusters, brainstem/spinal cord
- * for raw chronological chats & captures) AND its tight 3D semantic cluster position.
+ * Projects an entry onto both its anatomical 3D lateral human brain position (cohesive lobe
+ * territories across prefrontal, frontal, parietal, temporal, occipital cortex, tucked oval
+ * cerebellum, and delicate brainstem) AND its tight 3D semantic cluster position.
  */
 export function computeSpatialCoordinates(params: {
   id: string;
@@ -109,61 +109,35 @@ export function computeSpatialCoordinates(params: {
   const h1 = fnv1a(params.id, 0x811c9dc5);
   const h2 = fnv1a(params.id, 0x9e3779b9);
   const h3 = fnv1a(params.id, 0x85ebca6b);
+  const h4 = fnv1a(params.id, 0xc2b2ae35);
   const r1 = (h1 % 10000) / 10000;
   const r2 = (h2 % 10000) / 10000;
   const r3 = (h3 % 10000) / 10000;
+  const r4 = (h4 % 10000) / 10000;
 
-  // Deterministic cluster centers arranged in a clean 3D constellation
   const cIdx = ((params.colorIdx % 8) + 8) % 8;
-  const clusterAngle = (cIdx / 8) * Math.PI * 2;
-  const clusterElevation = (cIdx % 2 === 0 ? 1 : -1) * 0.9;
-  const clusterRadius = 3.1;
-  const cx = Math.cos(clusterAngle) * clusterRadius;
-  const cy = clusterElevation + 0.3;
-  const cz = Math.sin(clusterAngle) * clusterRadius;
 
-  // Semantic micro-offset inside the cluster from embedding projections
-  const ex = (params.embedding[0] + params.embedding[3] + params.embedding[6]) * 0.65;
-  const ey = (params.embedding[1] + params.embedding[4] + params.embedding[7]) * 0.65;
-  const ez = (params.embedding[2] + params.embedding[5] + params.embedding[8]) * 0.65;
+  // Tight semantic cluster constellation for Cluster morph mode (morph = 1)
+  const clusterAngle = (cIdx / 8) * Math.PI * 2;
+  const clusterElevation = (cIdx % 2 === 0 ? 0.85 : -0.75) + 0.15;
+  const clusterRadius = 2.75;
+  const ex = (params.embedding[0] + params.embedding[3] + params.embedding[6]) * 0.45;
+  const ey = (params.embedding[1] + params.embedding[4] + params.embedding[7]) * 0.45;
+  const ez = (params.embedding[2] + params.embedding[5] + params.embedding[8]) * 0.45;
   const clusterPos: [number, number, number] = [
-    round3(cx + (r1 - 0.5) * 0.95 + ex),
-    round3(cy + (r2 - 0.5) * 0.95 + ey),
-    round3(cz + (r3 - 0.5) * 0.95 + ez),
+    round3(Math.cos(clusterAngle) * clusterRadius + (r1 - 0.5) * 0.85 + ex),
+    round3(clusterElevation + (r2 - 0.5) * 0.8 + ey),
+    round3(Math.sin(clusterAngle) * clusterRadius + (r3 - 0.5) * 0.85 + ez),
   ];
 
-  // Decide anatomical region: raw chats/quick notes/commits live partly in the brainstem & spine
-  // while notes, living docs, and organized turns map to the cerebral cortex & cerebellum.
-  const isRawSpine =
-    (params.kind === 'chat_turn' || params.kind === 'quick_note' || params.kind === 'commit') &&
-    r3 < 0.34;
-
-  if (isRawSpine) {
-    const minT = params.minTimeMs ?? Date.now() - 365 * 86400_000;
-    const maxT = params.maxTimeMs ?? Date.now();
-    const tNorm = Math.max(0, Math.min(1, (params.createdAtMs - minT) / Math.max(1, maxT - minT)));
-    // Chronological spine descending from midbrain (-0.75) down to spinal base (-3.85)
-    const y = -0.75 - (1 - tNorm) * 3.1;
-    const taper = 0.42 - (1 - tNorm) * 0.16;
-    const theta = r1 * Math.PI * 2;
-    const rad = taper * (0.45 + 0.55 * Math.sqrt(r2));
-    const zCurve = -0.35 - Math.sin((1 - tNorm) * Math.PI) * 0.28;
-    return {
-      region: 'spine',
-      brainPos: [round3(Math.cos(theta) * rad), round3(y), round3(zCurve + Math.sin(theta) * rad)],
-      clusterPos,
-    };
-  }
-
-  // Cerebellum for posterior-inferior lobe (colorIdx 7 or ~12% posterior fold)
-  if (cIdx === 7 && r2 < 0.55) {
-    const side = r1 < 0.5 ? -1 : 1;
-    const phi = r2 * Math.PI;
-    const theta = r3 * Math.PI * 2;
-    const rad = 0.65 + 0.3 * r1;
-    const x = side * (0.55 + Math.abs(Math.cos(theta)) * rad * 0.85);
-    const y = -0.82 + Math.cos(phi) * 0.48;
-    const z = -1.42 + Math.sin(theta) * Math.sin(phi) * 0.62;
+  // Lobe 7 -> Tucked Posterior-Inferior Oval Cerebellum (exact MindCorpus lateral silhouette)
+  if (cIdx === 7) {
+    const u = r1 * Math.PI * 2;
+    const v = Math.acos(2 * r2 - 1);
+    const shell = 0.62 + 0.38 * Math.pow(r3, 0.55);
+    const x = -1.08 + Math.sin(v) * Math.cos(u) * 0.84 * shell;
+    const y = -0.96 + Math.cos(v) * 0.42 * shell + 0.025 * Math.sin(u * 14);
+    const z = Math.sin(v) * Math.sin(u) * 1.05 * shell;
     return {
       region: 'cerebellum',
       brainPos: [round3(x), round3(y), round3(z)],
@@ -171,54 +145,72 @@ export function computeSpatialCoordinates(params: {
     };
   }
 
-  // Cerebral Cortex: 8 lobe territories across Left & Right hemispheres
-  const lobeCenters: Array<[number, number, number]> = [
-    [-1.15, 0.95, 1.35],  // 0: Left Frontal
-    [1.15, 0.95, 1.35],   // 1: Right Frontal
-    [-1.45, 0.25, 0.15],  // 2: Left Temporal
-    [1.45, 0.25, 0.15],   // 3: Right Temporal
-    [-1.15, 1.25, -0.55], // 4: Left Parietal
-    [1.15, 1.25, -0.55],  // 5: Right Parietal
-    [-0.95, 0.45, -1.55], // 6: Left Occipital
-    [0.95, 0.45, -1.55],  // 7: Right Occipital
+  // Subtle brainstem entries for a small fraction of raw chronological spine items
+  if ((params.kind === 'commit' || params.kind === 'quick_note') && r4 < 0.18) {
+    const t = r2;
+    const theta = r1 * Math.PI * 2;
+    const rad = (0.28 - t * 0.09) * (0.45 + 0.55 * Math.sqrt(r3));
+    return {
+      region: 'spine',
+      brainPos: [round3(-0.22 + Math.cos(theta) * rad - t * 0.12), round3(-0.78 - t * 0.92), round3(Math.sin(theta) * rad)],
+      clusterPos,
+    };
+  }
+
+  // Lateral human brain cerebral cortex territories (X = anterior-posterior, Y = superior-inferior, Z = left-right hemispheres)
+  // Right (+X) = Prefrontal pole (Thesis violet #9B7BFF), Top (+Y) = Parietal crown (Cyan/Blue),
+  // Left (-X) = Occipital/Sourdough/Reading, Bottom-mid (-Y) = Temporal/Running (Green)
+  const lobeCenters: Array<[number, number, number, number, number, number]> = [
+    // [cx, cy, cz_spread, rx, ry, rz]
+    [0.35, -0.05, 0.9, 0.72, 0.55, 0.85],   // 0: Deep Limbic / Insula (Red)
+    [-1.42, 0.22, 1.05, 0.85, 0.78, 0.95],  // 1: Occipital Posterior (Orange)
+    [-0.95, 0.92, 1.15, 0.88, 0.65, 1.0],   // 2: Superior Occipital-Parietal (Yellow)
+    [0.12, -0.46, 1.25, 1.08, 0.52, 1.05],  // 3: Inferior Temporal Lobe (Green)
+    [-0.12, 1.16, 1.18, 0.98, 0.58, 1.05],  // 4: Superior Parietal / Motor Crown (Cyan)
+    [0.88, 0.96, 1.12, 0.88, 0.62, 1.0],    // 5: Dorsal Frontal Lobe (Blue)
+    [1.46, 0.16, 1.05, 0.86, 0.82, 0.98],   // 6: Prefrontal Pole (Violet - Thesis!)
+    [-1.08, -0.96, 1.0, 0.84, 0.42, 1.0],   // 7: Cerebellum fallback
   ];
 
-  const [lx, ly, lz] = lobeCenters[cIdx];
-  const hemiSign = lx < 0 ? -1 : 1;
-  // Local scatter inside lobe, snapped onto folded cortical shell
-  const sx = lx + (r1 - 0.5) * 1.15 + ex * 0.45;
-  const sy = ly + (r2 - 0.5) * 1.05 + ey * 0.45;
-  const sz = lz + (r3 - 0.5) * 1.25 + ez * 0.45;
+  const [lx, ly, , lrx, lry, lrz] = lobeCenters[cIdx];
+  const hemi = r4 < 0.5 ? -1 : 1;
+  const u = r1 * Math.PI * 2;
+  const v = Math.acos(2 * r2 - 1);
+  const rad = Math.pow(r3, 0.45);
+  let sx = lx + Math.sin(v) * Math.cos(u) * lrx * rad;
+  let sy = ly + Math.cos(v) * lry * rad;
+  let sz = hemi * (0.14 + Math.abs(Math.sin(v) * Math.sin(u)) * lrz * rad);
 
-  // Normalize onto brain ellipsoid with longitudinal fissure + gyri folding
-  const rx = 2.05;
-  const ry = 1.65;
-  const rz = 2.55;
-  const dx = sx / rx;
-  const dy = (sy - 0.55) / ry;
-  const dz = sz / rz;
-  const mag = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
-  const shellR = 0.76 + 0.26 * Math.pow(r3, 0.6);
-  let bx = (dx / mag) * rx * shellR;
-  let by = 0.55 + (dy / mag) * ry * shellR;
-  let bz = (dz / mag) * rz * shellR;
-
-  // Gyri / sulci cortical wrinkle
-  const gyri = 0.085 * Math.sin(bx * 5.2 + bz * 4.1) * Math.cos(by * 5.7);
-  bx += Math.sign(bx || hemiSign) * gyri;
-  by += gyri * 0.8;
-  bz += gyri * 0.7;
-
-  // Preserve medial fissure gap between left & right hemispheres
-  if (Math.abs(bx) < 0.14) {
-    bx = hemiSign * (0.14 + r1 * 0.12);
+  // Sculpt into true lateral human cerebrum silhouette (bean/kidney outer envelope)
+  const rx = 2.22;
+  const ry = 1.48;
+  const rz = 1.52;
+  const nx = sx / rx;
+  const ny = (sy - 0.25) / ry;
+  const nz = sz / rz;
+  const dist = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+  if (dist > 1.0) {
+    const snap = 0.84 + 0.16 * r3;
+    sx = (nx / dist) * rx * snap;
+    sy = 0.25 + (ny / dist) * ry * snap;
+    sz = (nz / dist) * rz * snap;
   }
-  // Keep cortex above brainstem floor
-  if (by < -0.52) by = -0.52 + r2 * 0.25;
+
+  // Carve subtle ventral notch above cerebellum (posterior-inferior) and orbital curve (anterior-inferior)
+  if (sx < -0.55 && sy < -0.45) sy = -0.45 + Math.abs(sy + 0.45) * 0.25;
+  if (sx > 1.1 && sy < -0.38) sy = -0.38 + Math.abs(sy + 0.38) * 0.25;
+
+  // Gentle organic cortical gyri fold
+  const fold = 0.055 * Math.sin(sx * 4.8 + sz * 3.9) * Math.cos(sy * 5.1);
+  sx += fold * 0.7;
+  sy += fold * 0.8;
+  sz += Math.sign(sz || hemi) * fold * 0.7;
+
+  if (Math.abs(sz) < 0.1) sz = hemi * (0.1 + r1 * 0.08);
 
   return {
     region: 'cortex',
-    brainPos: [round3(bx), round3(by), round3(bz)],
+    brainPos: [round3(sx), round3(sy), round3(sz)],
     clusterPos,
   };
 }

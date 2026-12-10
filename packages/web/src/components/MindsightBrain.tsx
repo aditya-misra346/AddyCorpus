@@ -7,7 +7,7 @@ interface MindsightBrainProps {
   snapshot: BrainSnapshot | null;
   palette: DataPaletteId;
   lightMode: boolean;
-  morph: number; // 0 = anatomical brain, 1 = tight semantic clusters
+  morph: number; // 0 = lateral anatomical brain, 1 = tight semantic clusters
   wordsOnBrain: boolean;
   isolatedFolderId: string | null;
   timeRange: { startMonth: string; endMonth: string } | null;
@@ -16,6 +16,11 @@ interface MindsightBrainProps {
   onSelectFolder: (folderId: string | null) => void;
 }
 
+/**
+ * MindCorpus-calibrated optical micro-dot shader:
+ * Crisp circular core + delicate 0.14 halo + depth-based attenuation so near cortex shines
+ * while far hemisphere recedes cleanly, preserving a 12% ghostly anatomy when filtered.
+ */
 const VERTEX_SHADER = `
   attribute vec3 aClusterPos;
   attribute vec3 aColor;
@@ -27,6 +32,7 @@ const VERTEX_SHADER = `
   uniform float uMorph;
   uniform float uTime;
   uniform float uPixelRatio;
+  uniform float uFocusDim;
 
   varying vec3 vColor;
   varying float vAlpha;
@@ -34,20 +40,34 @@ const VERTEX_SHADER = `
 
   void main() {
     vec3 basePos = mix(position, aClusterPos, uMorph);
-    // Subtle organic neural breathing motion
-    float breath = sin(uTime * 0.9 + aPhase) * 0.018;
-    basePos += normalize(basePos + vec3(0.0001)) * breath;
+    // Subtle neural drift
+    float wave = sin(uTime * 0.55 + aPhase) * 0.008;
+    basePos += vec3(0.0, wave, 0.0);
 
     vec4 mvPos = modelViewMatrix * vec4(basePos, 1.0);
     gl_Position = projectionMatrix * mvPos;
 
-    float pulse = aHighlight > 0.5 ? (1.35 + 0.35 * sin(uTime * 5.0 + aPhase)) : 1.0;
-    float sz = aSize * pulse * uPixelRatio * (18.0 / max(1.8, -mvPos.z));
-    gl_PointSize = clamp(sz, 1.4, 34.0);
+    // Depth factor (closer = brighter & slightly crisper)
+    float depthNorm = clamp((mvPos.z + 8.6) / 3.8, 0.0, 1.0);
+    float dp = mix(0.45, 1.0, depthNorm);
 
-    vColor = aColor;
+    // Subtle organic neural spark on occasional nodes
+    float spark = pow(max(0.0, sin(uTime * 1.3 + aPhase * 3.7)), 14.0) * 0.45;
+    float hiScale = aHighlight > 0.5 ? (1.42 + 0.18 * sin(uTime * 3.6 + aPhase)) : (1.0 + spark * 0.35);
+
+    float sz = aSize * hiScale * mix(0.84, 1.0, dp) * uPixelRatio * (10.5 / max(1.5, -mvPos.z));
+    gl_PointSize = clamp(sz, 1.5, 22.0);
+
+    vColor = aColor * mix(0.58, 1.06, dp) * (1.0 + spark * 0.35);
     vHighlight = aHighlight;
-    vAlpha = aDim > 0.5 ? 0.08 : (aHighlight > 0.5 ? 1.0 : 0.92);
+
+    if (aHighlight > 0.5) {
+      vAlpha = 1.0;
+    } else if (aDim > 0.5) {
+      vAlpha = uFocusDim;
+    } else {
+      vAlpha = 0.88 * dp;
+    }
   }
 `;
 
@@ -57,30 +77,38 @@ const FRAGMENT_SHADER = `
   varying float vHighlight;
 
   void main() {
-    vec2 uv = gl_PointCoord - vec2(0.5);
-    float d = length(uv);
-    if (d > 0.5) discard;
+    vec2 uv = (gl_PointCoord - vec2(0.5)) * 2.0;
+    float l = length(uv);
+    if (l > 1.0) discard;
 
-    // Hot glowing core + soft spectrum halo
-    float core = smoothstep(0.5, 0.05, d);
-    float hot = smoothstep(0.24, 0.0, d);
-    vec3 col = mix(vColor, vec3(1.0), hot * 0.55);
+    // Sharp circular optical dot + restrained MindCorpus halo
+    float aa = 0.16;
+    float core = 1.0 - smoothstep(0.48 - aa, 0.48 + aa, l);
+    float halo = pow(max(0.0, 1.0 - l), 2.4) * (vHighlight > 0.5 ? 0.32 : 0.15);
 
-    // Bright cyan reticle ring for highlighted / hovered nodes
-    if (vHighlight > 0.5 && d > 0.34 && d < 0.48) {
-      col = vec3(0.30, 0.78, 1.0);
-      gl_FragColor = vec4(col, 0.95);
+    vec3 col = vColor * (1.0 + 0.18 * core * (1.0 - smoothstep(0.0, 0.35, l)));
+    if (vHighlight > 0.5 && l > 0.72 && l < 0.96) {
+      col = mix(vColor, vec3(0.42, 0.84, 1.0), 0.7);
+      gl_FragColor = vec4(col, 0.85);
       return;
     }
 
-    gl_FragColor = vec4(col, core * vAlpha);
+    float a = clamp(core + halo, 0.0, 1.0) * vAlpha;
+    if (a < 0.015) discard;
+    gl_FragColor = vec4(col, a);
   }
 `;
 
-function generateAmbientAnatomy(count: number, palette: DataPaletteId) {
+/**
+ * Generates 14,000 crisp anatomical micro-dots forming an authentic lateral human brain
+ * (prefrontal, frontal, parietal, temporal, occipital cortex + tucked oval cerebellum + subtle
+ * brainstem) where every point belongs cleanly to its nearest anatomical lobe territory (0..7).
+ */
+function generateAnatomicalBrainCloud(count: number, palette: DataPaletteId) {
   const brainPos = new Float32Array(count * 3);
   const clusterPos = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
+  const lobeIds = new Uint8Array(count);
   const sizes = new Float32Array(count);
   const dims = new Float32Array(count);
   const highlights = new Float32Array(count);
@@ -89,7 +117,19 @@ function generateAmbientAnatomy(count: number, palette: DataPaletteId) {
   const palHex = DATA_PALETTES[palette]?.colors ?? DATA_PALETTES.spectrum.colors;
   const palColors = palHex.map((h) => new THREE.Color(h));
 
-  let s = 1337;
+  // Cohesive anatomical lobe centroids matching the 8 folders in sampleCorpus
+  const lobeCenters: Array<[number, number, number]> = [
+    [0.35, -0.05, 0.0],   // 0: Deep Limbic (Red - Fantasy)
+    [-1.52, 0.22, 0.0],   // 1: Occipital (Orange - Sourdough)
+    [-0.98, 0.94, 0.0],   // 2: Superior Occipital-Parietal (Yellow - Reading)
+    [0.12, -0.52, 0.0],   // 3: Inferior Temporal (Green - Running)
+    [-0.12, 1.18, 0.0],   // 4: Superior Parietal Crown (Cyan - Harbour)
+    [0.92, 0.96, 0.0],    // 5: Dorsal Frontal (Blue - Tide)
+    [1.56, 0.14, 0.0],    // 6: Prefrontal Pole (Violet - Thesis!)
+    [-1.08, -0.96, 0.0],  // 7: Cerebellum (Magenta - Violin!)
+  ];
+
+  let s = 4201337;
   const rand = () => {
     s = (s * 16807) % 2147483647;
     return (s - 1) / 2147483646;
@@ -102,86 +142,103 @@ function generateAmbientAnatomy(count: number, palette: DataPaletteId) {
     let z = 0;
     let cIdx = 0;
 
-    if (r < 0.74) {
-      // Cerebral Cortex (Left & Right folded hemispheres)
+    if (r < 0.855) {
+      // Cerebral Cortex — sculpted lateral bean/kidney silhouette with left & right hemispheres
       const hemi = rand() < 0.5 ? -1 : 1;
       const u = rand() * Math.PI * 2;
       const v = Math.acos(2 * rand() - 1);
-      const shell = 0.72 + 0.3 * Math.pow(rand(), 0.55);
-      let nx = Math.sin(v) * Math.cos(u);
-      let ny = Math.cos(v);
-      let nz = Math.sin(v) * Math.sin(u);
+      // Concentrate points near outer cortical ribbon (0.68..1.0) so silhouette reads sharp & volumetric
+      const shell = 0.68 + 0.32 * Math.pow(rand(), 0.42);
+      const sx = Math.sin(v) * Math.cos(u);
+      const sy = Math.cos(v);
+      const sz = Math.abs(Math.sin(v) * Math.sin(u));
 
-      // Shape frontal/temporal/occipital profile
-      nx = hemi * Math.abs(nx);
-      const rx = 2.08;
-      const ry = 1.62;
-      const rz = 2.58;
-      x = nx * rx * shell + hemi * 0.12;
-      y = 0.58 + ny * ry * shell;
-      z = nz * rz * shell;
+      const rx = 2.24;
+      const ry = 1.48;
+      const rz = 1.54;
+      x = sx * rx * shell;
+      y = 0.28 + sy * ry * shell;
+      z = hemi * (0.1 + sz * rz * shell);
 
-      // Temporal lobe bulge
-      if (y < 0.35 && z > -0.8 && z < 0.9) {
-        x += hemi * 0.22 * shell;
+      // Authentic lateral brain contour deformations:
+      // 1. Gentle ventral arch under temporal/occipital base (leaves clean space for cerebellum)
+      if (x < -0.35 && y < -0.38) {
+        const pull = Math.min(1, (-x - 0.35) / 1.5);
+        y += pull * 0.42;
       }
-      // Gyri & sulci cortical wrinkles
-      const fold = 0.1 * Math.sin(x * 5.6 + z * 4.4) * Math.cos(y * 5.8);
-      x += hemi * fold;
-      y += fold * 0.85;
-      z += fold * 0.7;
+      // 2. Slight temporal pole bulge forward-downward
+      if (x > -0.4 && x < 0.85 && y < 0.15) {
+        y -= 0.14 * (1 - Math.abs(x - 0.22) / 0.75);
+      }
+      // 3. Orbital frontal gentle upward curve at anterior base
+      if (x > 1.0 && y < -0.25) {
+        y += (x - 1.0) * 0.28;
+      }
 
-      // Keep above base
-      if (y < -0.58) y = -0.58 + rand() * 0.25;
+      // Organic cortical gyri/sulci undulations
+      const fold = 0.065 * Math.sin(x * 5.1 + z * 4.2) * Math.cos(y * 5.4);
+      x += fold * 0.6;
+      y += fold * 0.75;
+      z += hemi * fold * 0.6;
 
-      // Assign spectrum color by cortical territory
-      const angle = Math.atan2(z, x) + Math.PI;
-      cIdx = Math.floor((angle / (Math.PI * 2)) * 8) % 8;
-    } else if (r < 0.86) {
-      // Cerebellum (ribbed posterior inferior lobes)
-      const hemi = rand() < 0.5 ? -1 : 1;
+      // Assign cleanly to nearest cortical lobe (0..6) with gentle organic boundary jitter
+      const jx = x + (rand() - 0.5) * 0.36;
+      const jy = y + (rand() - 0.5) * 0.36;
+      let best = 6;
+      let bestD = Infinity;
+      for (let li = 0; li < 7; li++) {
+        const dx = jx - lobeCenters[li][0];
+        const dy = jy - lobeCenters[li][1];
+        const d = dx * dx + dy * dy;
+        if (d < bestD) {
+          bestD = d;
+          best = li;
+        }
+      }
+      cIdx = best;
+    } else if (r < 0.975) {
+      // Tucked Posterior-Inferior Oval Cerebellum (signature MindCorpus lower-left oval!)
       const u = rand() * Math.PI * 2;
       const v = Math.acos(2 * rand() - 1);
-      const rad = 0.55 + 0.38 * rand();
-      x = hemi * (0.48 + Math.abs(Math.sin(v) * Math.cos(u)) * rad * 0.92);
-      y = -0.82 + Math.cos(v) * 0.46 + 0.04 * Math.sin(v * 24);
-      z = -1.42 + Math.sin(v) * Math.sin(u) * 0.62;
-      cIdx = 6 + (hemi > 0 ? 1 : 0);
+      const shell = 0.64 + 0.36 * Math.pow(rand(), 0.48);
+      x = -1.08 + Math.sin(v) * Math.cos(u) * 0.86 * shell;
+      y = -0.96 + Math.cos(v) * 0.42 * shell + 0.03 * Math.sin(u * 18);
+      z = Math.sin(v) * Math.sin(u) * 1.08 * shell;
+      cIdx = 7;
     } else {
-      // Brainstem + Spinal Cord descending vertically
-      const t = rand(); // 0 = midbrain, 1 = lower spine
+      // Delicate subtle brainstem tuck (restrained, never overwhelms silhouette)
+      const t = rand();
       const theta = rand() * Math.PI * 2;
-      const taper = 0.46 * (1 - t * 0.48);
-      const rad = taper * (0.35 + 0.65 * Math.sqrt(rand()));
-      x = Math.cos(theta) * rad;
-      y = -0.55 - t * 3.35;
-      z = -0.35 - Math.sin(t * Math.PI) * 0.32 + Math.sin(theta) * rad;
-      cIdx = 4 + (Math.floor(t * 3) % 3);
+      const rad = (0.28 - t * 0.1) * (0.4 + 0.6 * Math.sqrt(rand()));
+      x = -0.22 + Math.cos(theta) * rad - t * 0.14;
+      y = -0.82 - t * 0.82;
+      z = Math.sin(theta) * rad;
+      cIdx = 3;
     }
 
     brainPos[i * 3] = x;
     brainPos[i * 3 + 1] = y;
     brainPos[i * 3 + 2] = z;
 
-    // In cluster morph mode, ambient particles disperse gently into a soft halo around the 8 clusters
     const ang = (cIdx / 8) * Math.PI * 2;
-    const rad = 3.1;
-    clusterPos[i * 3] = Math.cos(ang) * rad + (rand() - 0.5) * 2.2;
-    clusterPos[i * 3 + 1] = (cIdx % 2 === 0 ? 0.9 : -0.8) + 0.3 + (rand() - 0.5) * 2.0;
-    clusterPos[i * 3 + 2] = Math.sin(ang) * rad + (rand() - 0.5) * 2.2;
+    const radC = 2.75;
+    clusterPos[i * 3] = Math.cos(ang) * radC + (rand() - 0.5) * 1.25;
+    clusterPos[i * 3 + 1] = (cIdx % 2 === 0 ? 0.85 : -0.75) + 0.15 + (rand() - 0.5) * 1.15;
+    clusterPos[i * 3 + 2] = Math.sin(ang) * radC + (rand() - 0.5) * 1.25;
 
     const col = palColors[cIdx % palColors.length];
-    colors[i * 3] = col.r * 0.68;
-    colors[i * 3 + 1] = col.g * 0.68;
-    colors[i * 3 + 2] = col.b * 0.68;
+    colors[i * 3] = col.r;
+    colors[i * 3 + 1] = col.g;
+    colors[i * 3 + 2] = col.b;
+    lobeIds[i] = cIdx;
 
-    sizes[i] = 1.15 + rand() * 1.45;
+    sizes[i] = 1.25 + rand() * 1.15;
     dims[i] = 0;
     highlights[i] = 0;
     phases[i] = rand() * Math.PI * 2;
   }
 
-  return { brainPos, clusterPos, colors, sizes, dims, highlights, phases };
+  return { brainPos, clusterPos, colors, lobeIds, sizes, dims, highlights, phases };
 }
 
 export const MindsightBrain: React.FC<MindsightBrainProps> = ({
@@ -228,21 +285,28 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
     if (!container) return;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(44, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100);
-    camera.position.set(0.3, 0.35, 8.6);
+    const camera = new THREE.PerspectiveCamera(
+      34,
+      container.clientWidth / Math.max(1, container.clientHeight),
+      0.1,
+      80
+    );
+    camera.position.set(0.0, 0.08, 7.6);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
     renderer.setSize(container.clientWidth, container.clientHeight);
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     const rootGroup = new THREE.Group();
+    // Slightly lifted above bottom-left FOLDERS legend, matching MindCorpus framing
+    rootGroup.position.set(0.08, 0.22, 0);
     scene.add(rootGroup);
 
-    // 1. Ambient Anatomical Brain Point Cloud (10,500 structural particles)
-    const AMBIENT_COUNT = 10500;
-    const amb = generateAmbientAnatomy(AMBIENT_COUNT, palette);
+    // 1. 14,000 Crisp Anatomical Micro-Dots
+    const AMBIENT_COUNT = 14000;
+    const amb = generateAnatomicalBrainCloud(AMBIENT_COUNT, palette);
     const ambGeo = new THREE.BufferGeometry();
     ambGeo.setAttribute('position', new THREE.BufferAttribute(amb.brainPos, 3));
     ambGeo.setAttribute('aClusterPos', new THREE.BufferAttribute(amb.clusterPos, 3));
@@ -261,13 +325,14 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       uniforms: {
         uMorph: { value: morph },
         uTime: { value: 0 },
-        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2.5) },
+        uFocusDim: { value: 0.13 },
       },
     });
     const ambPoints = new THREE.Points(ambGeo, ambMat);
     rootGroup.add(ambPoints);
 
-    // 2. Data-Bound Entry Nodes (1:1 mapping to sealed entries)
+    // 2. Data-Bound Sealed Entry Nodes (1:1 interactive points)
     const nodes = snapshot?.nodes ?? [];
     const dataCount = Math.max(1, nodes.length);
     const dBrain = new Float32Array(dataCount * 3);
@@ -289,7 +354,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       dColor[i * 3] = col.r;
       dColor[i * 3 + 1] = col.g;
       dColor[i * 3 + 2] = col.b;
-      dSize[i] = n.region === 'spine' ? 3.4 : 4.3;
+      dSize[i] = 3.2;
       dPhase[i] = (i * 0.73) % (Math.PI * 2);
     });
 
@@ -311,41 +376,52 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       uniforms: {
         uMorph: { value: morph },
         uTime: { value: 0 },
-        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2.5) },
+        uFocusDim: { value: 0.1 },
       },
     });
     const dataPoints = new THREE.Points(dataGeo, dataMat);
     rootGroup.add(dataPoints);
 
-    // 3. Axon / Synapse LineSegments connecting related entries
+    // 3. Ultra-subtle Short Intra-Lobe Synapses (never messy long spiderwebs!)
     const nodeById = new Map(nodes.map((n, idx) => [n.id, { node: n, idx }]));
-    const edges = snapshot?.edges ?? [];
-    const edgePositions = new Float32Array(Math.max(1, edges.length) * 6);
-    const edgeColors = new Float32Array(Math.max(1, edges.length) * 6);
+    const shortEdges = (snapshot?.edges ?? []).filter((e) => {
+      const a = nodeById.get(e.source)?.node;
+      const b = nodeById.get(e.target)?.node;
+      if (!a || !b) return false;
+      const d = Math.hypot(
+        a.brainPos[0] - b.brainPos[0],
+        a.brainPos[1] - b.brainPos[1],
+        a.brainPos[2] - b.brainPos[2]
+      );
+      return d < 0.78;
+    });
+
+    const edgePositions = new Float32Array(Math.max(1, shortEdges.length) * 6);
+    const edgeColors = new Float32Array(Math.max(1, shortEdges.length) * 6);
     const edgeGeo = new THREE.BufferGeometry();
     edgeGeo.setAttribute('position', new THREE.BufferAttribute(edgePositions, 3));
     edgeGeo.setAttribute('color', new THREE.BufferAttribute(edgeColors, 3));
     const edgeMat = new THREE.LineBasicMaterial({
       vertexColors: true,
       transparent: true,
-      opacity: lightMode ? 0.28 : 0.24,
+      opacity: lightMode ? 0.14 : 0.09,
       blending: lightMode ? THREE.NormalBlending : THREE.AdditiveBlending,
     });
     const edgeLines = new THREE.LineSegments(edgeGeo, edgeMat);
     rootGroup.add(edgeLines);
 
-    // Orbit, drag, zoom, and raycast state
-    let yaw = 0.42;
-    let pitch = 0.08;
+    // Camera starts facing clean lateral profile (slight 3/4 angle so depth reads richly)
+    let yaw = -0.14;
+    let pitch = 0.06;
     let targetYaw = yaw;
     let targetPitch = pitch;
-    let zoom = 8.4;
-    let targetZoom = 8.4;
+    let zoom = 7.6;
+    let targetZoom = 7.6;
     let dragging = false;
     let downX = 0;
     let downY = 0;
     let moved = false;
-    const pointerNdc = new THREE.Vector2(99, 99);
     const screenPt = new THREE.Vector3();
     let currentMorph = morph;
 
@@ -358,23 +434,19 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
 
     const onPointerMove = (e: PointerEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
-      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
       if (dragging) {
         const dx = e.clientX - downX;
         const dy = e.clientY - downY;
         if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
-        targetYaw += dx * 0.0065;
-        targetPitch = Math.max(-1.15, Math.min(1.15, targetPitch + dy * 0.0055));
+        targetYaw += dx * 0.006;
+        targetPitch = Math.max(-1.05, Math.min(1.05, targetPitch + dy * 0.005));
         downX = e.clientX;
         downY = e.clientY;
         return;
       }
 
-      // Fast screen-space proximity pick for crisp hover reticle & tooltip
       let bestNode: BrainNode | null = null;
-      let bestDist = 18;
+      let bestDist = 16;
       let bestSx = 0;
       let bestSy = 0;
       const m = currentMorph;
@@ -410,7 +482,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      targetZoom = Math.max(4.4, Math.min(14.5, targetZoom + e.deltaY * 0.005));
+      targetZoom = Math.max(4.4, Math.min(13.0, targetZoom + e.deltaY * 0.0045));
     };
 
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
@@ -438,15 +510,17 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       const elapsed = (performance.now() - startTime) * 0.001;
       const st = stateRef.current;
 
-      // Smooth morph & orbit inertia
       currentMorph += (st.morph - currentMorph) * 0.09;
-      if (!dragging) targetYaw += 0.0011;
-      yaw += (targetYaw - yaw) * 0.08;
-      pitch += (targetPitch - pitch) * 0.08;
+      // Gentle living lateral sway when untouched (preserves recognizable side-profile brain!)
+      if (!dragging) {
+        targetYaw += 0.00055;
+      }
+      yaw += (targetYaw - yaw) * 0.07;
+      pitch += (targetPitch - pitch) * 0.07;
       zoom += (targetZoom - zoom) * 0.08;
 
       rootGroup.rotation.y = yaw;
-      rootGroup.rotation.x = pitch;
+      rootGroup.rotation.x = pitch + Math.sin(elapsed * 0.24) * 0.04;
       camera.position.z = zoom;
 
       ambMat.uniforms.uMorph.value = currentMorph;
@@ -454,12 +528,16 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       dataMat.uniforms.uMorph.value = currentMorph;
       dataMat.uniforms.uTime.value = elapsed;
 
-      // Update per-node dim & highlight states
       const dimAttr = dataGeo.getAttribute('aDim') as THREE.BufferAttribute;
       const highAttr = dataGeo.getAttribute('aHighlight') as THREE.BufferAttribute;
       const ambDimAttr = ambGeo.getAttribute('aDim') as THREE.BufferAttribute;
       const hasFilter = Boolean(st.isolatedFolderId || st.timeRange || st.highlightedIds.length > 0);
       const hiSet = new Set(st.highlightedIds);
+
+      // Determine isolated lobe colorIdx (if a single folder is isolated)
+      const isolatedColorIdx = st.isolatedFolderId
+        ? st.snapshot?.folders.find((f) => f.id === st.isolatedFolderId)?.colorIdx ?? -1
+        : -1;
 
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
@@ -469,43 +547,53 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
         const matchHi = hiSet.size === 0 || hiSet.has(n.id);
         const active = matchFolder && matchTime && matchHi;
         dimAttr.setX(i, hasFilter && !active ? 1 : 0);
-        const isHot = n.id === st.hoveredId || (hiSet.size > 0 && hiSet.has(n.id));
+        const isHot = n.id === st.hoveredId || (hasFilter && active);
         highAttr.setX(i, isHot ? 1 : 0);
       }
       dimAttr.needsUpdate = true;
       highAttr.needsUpdate = true;
 
-      // Dim ambient shell slightly when user isolates a folder/filter so active nodes pop vividly
-      if (frame % 10 === 0) {
-        const ambVal = hasFilter ? 1 : 0;
-        for (let i = 0; i < AMBIENT_COUNT; i++) ambDimAttr.setX(i, ambVal);
+      // Ambient cloud mirrors folder filter cleanly: dims non-matching lobes to 13% ghostly anatomy!
+      if (frame % 8 === 0) {
+        for (let i = 0; i < AMBIENT_COUNT; i++) {
+          if (!hasFilter) {
+            ambDimAttr.setX(i, 0);
+          } else if (isolatedColorIdx >= 0 && !st.timeRange && hiSet.size === 0) {
+            ambDimAttr.setX(i, amb.lobeIds[i] === isolatedColorIdx ? 0 : 1);
+          } else {
+            // Time-range or specific entry isolation: dim ambient shell so lit data nodes pop sharply (exact MindCorpus Stage 1 look!)
+            ambDimAttr.setX(i, 1);
+          }
+        }
         ambDimAttr.needsUpdate = true;
       }
 
-      // Update axon line endpoints according to current morph
+      // Update short synapse positions
       const ePos = edgeGeo.getAttribute('position') as THREE.BufferAttribute;
       const eCol = edgeGeo.getAttribute('color') as THREE.BufferAttribute;
       const tmpCol = new THREE.Color();
-      for (let i = 0; i < edges.length; i++) {
-        const e = edges[i];
+      for (let i = 0; i < shortEdges.length; i++) {
+        const e = shortEdges[i];
         const a = nodeById.get(e.source)?.node;
         const b = nodeById.get(e.target)?.node;
         if (!a || !b) continue;
-        const ax = a.brainPos[0] + (a.clusterPos[0] - a.brainPos[0]) * currentMorph;
-        const ay = a.brainPos[1] + (a.clusterPos[1] - a.brainPos[1]) * currentMorph;
-        const az = a.brainPos[2] + (a.clusterPos[2] - a.brainPos[2]) * currentMorph;
-        const bx = b.brainPos[0] + (b.clusterPos[0] - b.brainPos[0]) * currentMorph;
-        const by = b.brainPos[1] + (b.clusterPos[1] - b.brainPos[1]) * currentMorph;
-        const bz = b.brainPos[2] + (b.clusterPos[2] - b.brainPos[2]) * currentMorph;
-        ePos.setXYZ(i * 2, ax, ay, az);
-        ePos.setXYZ(i * 2 + 1, bx, by, bz);
-
-        const isHoveredEdge = a.id === st.hoveredId || b.id === st.hoveredId;
-        const visibleEdge = !st.isolatedFolderId || a.folderId === st.isolatedFolderId;
-        if (isHoveredEdge) tmpCol.set('#4DA3FF');
-        else if (!visibleEdge) tmpCol.set('#111111');
-        else tmpCol.set(getPaletteColor(st.palette, a.colorIdx)).multiplyScalar(0.55);
-
+        ePos.setXYZ(
+          i * 2,
+          a.brainPos[0] + (a.clusterPos[0] - a.brainPos[0]) * currentMorph,
+          a.brainPos[1] + (a.clusterPos[1] - a.brainPos[1]) * currentMorph,
+          a.brainPos[2] + (a.clusterPos[2] - a.brainPos[2]) * currentMorph
+        );
+        ePos.setXYZ(
+          i * 2 + 1,
+          b.brainPos[0] + (b.clusterPos[0] - b.brainPos[0]) * currentMorph,
+          b.brainPos[1] + (b.clusterPos[1] - b.brainPos[1]) * currentMorph,
+          b.brainPos[2] + (b.clusterPos[2] - b.brainPos[2]) * currentMorph
+        );
+        const isHotEdge = a.id === st.hoveredId || b.id === st.hoveredId;
+        const vis = !st.isolatedFolderId || a.folderId === st.isolatedFolderId;
+        if (isHotEdge) tmpCol.set('#4DA3FF');
+        else if (!vis) tmpCol.set('#080808');
+        else tmpCol.set(getPaletteColor(st.palette, a.colorIdx)).multiplyScalar(0.5);
         eCol.setXYZ(i * 2, tmpCol.r, tmpCol.g, tmpCol.b);
         eCol.setXYZ(i * 2 + 1, tmpCol.r, tmpCol.g, tmpCol.b);
       }
@@ -514,20 +602,24 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
 
       renderer.render(scene, camera);
 
-      // Project "Words on the brain" every 4 frames for smooth 60fps UI
-      if (st.wordsOnBrain && frame % 4 === 0 && st.snapshot) {
+      // Borderless floating "Words on the brain"
+      if (st.wordsOnBrain && frame % 5 === 0 && st.snapshot) {
         const w = container.clientWidth;
         const h = container.clientHeight;
         const nextWords = st.snapshot.wordsOnBrain.map((wb) => {
           const cIdx = wb.colorIdx;
           const ang = (cIdx / 8) * Math.PI * 2;
-          const cx = Math.cos(ang) * 3.1;
-          const cy = (cIdx % 2 === 0 ? 0.9 : -0.8) + 0.3;
-          const cz = Math.sin(ang) * 3.1;
-          const px = wb.pos[0] + (cx - wb.pos[0]) * currentMorph;
-          const py = wb.pos[1] + (cy - wb.pos[1]) * currentMorph;
-          const pz = wb.pos[2] + (cz - wb.pos[2]) * currentMorph;
-          screenPt.set(px, py, pz).applyMatrix4(rootGroup.matrixWorld).project(camera);
+          const cx = Math.cos(ang) * 2.75;
+          const cy = (cIdx % 2 === 0 ? 0.85 : -0.75) + 0.15;
+          const cz = Math.sin(ang) * 2.75;
+          screenPt
+            .set(
+              wb.pos[0] + (cx - wb.pos[0]) * currentMorph,
+              wb.pos[1] + (cy - wb.pos[1]) * currentMorph,
+              wb.pos[2] + (cz - wb.pos[2]) * currentMorph
+            )
+            .applyMatrix4(rootGroup.matrixWorld)
+            .project(camera);
           return {
             text: wb.text,
             x: (screenPt.x * 0.5 + 0.5) * w,
@@ -566,7 +658,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
     <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
       <div ref={mountRef} style={{ width: '100%', height: '100%', cursor: 'grab' }} />
 
-      {/* Words on the brain 3D labels */}
+      {/* Borderless floating "Words on the brain" (exact MindCorpus look — zero boxes!) */}
       {wordsOnBrain &&
         projectedWords.map(
           (w) =>
@@ -582,22 +674,19 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
             )
         )}
 
-      {/* Node Hover Tooltip */}
+      {/* Minimalist Node Hover Tooltip */}
       {hovered && (
         <div className="ac-brain-tooltip" style={{ left: hovered.x, top: hovered.y }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
             <span
               className="ac-folder-dot"
               style={{ background: getPaletteColor(palette, hovered.node.colorIdx) }}
             />
             <span className="ac-mono-label" style={{ fontSize: 9.5 }}>
-              {hovered.node.kind.replace('_', ' ')} · {hovered.node.createdAt.slice(0, 10)} · {hovered.node.region}
+              {hovered.node.kind.replace('_', ' ')} · {hovered.node.createdAt.slice(0, 10)}
             </span>
           </div>
-          <div style={{ fontWeight: 600, lineHeight: 1.3 }}>{hovered.node.title}</div>
-          <div className="ac-mono-label" style={{ fontSize: 9.5, marginTop: 4 }}>
-            Click to inspect sealed history
-          </div>
+          <div style={{ fontWeight: 500, lineHeight: 1.32 }}>{hovered.node.title}</div>
         </div>
       )}
     </div>

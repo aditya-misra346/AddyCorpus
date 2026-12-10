@@ -1,93 +1,93 @@
 :root,
 [data-theme='phase1_black'] {
   --bg: #000000;
-  --surface: #070707;
-  --elevated: #0f0f0f;
-  --panel: rgba(6, 6, 6, 0.92);
+  --surface: #000000;
+  --elevated: #0a0a0a;
+  --panel: rgba(0, 0, 0, 0.9);
   --ink: #ffffff;
-  --muted: #8c8c8c;
-  --subtle: #6e6e6e;
-  --hair: rgba(255, 255, 255, 0.22);
-  --faint: rgba(255, 255, 255, 0.1);
+  --muted: rgba(255, 255, 255, 0.62);
+  --subtle: rgba(255, 255, 255, 0.42);
+  --hair: rgba(255, 255, 255, 0.34);
+  --faint: rgba(255, 255, 255, 0.14);
   --inv-bg: #ffffff;
   --inv-ink: #000000;
   --accent: #ff5a5f;
-  --spectrum: linear-gradient(90deg, #ff5a5f, #ff9f1c, #ffe14d, #7cff6b, #2ee6d6, #4da3ff, #9b7bff, #ff6bd6);
+  --spectrum: linear-gradient(90deg, #9b7bff, #2ee6d6, #4da3ff, #ffe14d, #ff9f1c, #7cff6b, #ff6bd6, #ff5a5f);
   --sans: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 [data-theme='phase2_paper'] {
   --bg: #ffffff;
-  --surface: #f7f7f7;
-  --elevated: #efefef;
+  --surface: #ffffff;
+  --elevated: #f5f5f5;
   --panel: rgba(255, 255, 255, 0.94);
-  --ink: #050505;
-  --muted: #5a5a5a;
-  --subtle: #7a7a7a;
-  --hair: rgba(0, 0, 0, 0.2);
-  --faint: rgba(0, 0, 0, 0.08);
+  --ink: #000000;
+  --muted: rgba(0, 0, 0, 0.58);
+  --subtle: rgba(0, 0, 0, 0.4);
+  --hair: rgba(0, 0, 0, 0.28);
+  --faint: rgba(0, 0, 0, 0.1);
   --inv-bg: #000000;
   --inv-ink: #ffffff;
   --accent: #ff5a5f;
 }
 
 [data-theme='phase3_crt'] {
-  --bg: #030705;
-  --surface: #060e0a;
-  --elevated: #0b1912;
-  --panel: rgba(4, 12, 8, 0.94);
+  --bg: #020604;
+  --surface: #020604;
+  --elevated: #07140d;
+  --panel: rgba(2, 6, 4, 0.94);
   --ink: #d6ffe6;
-  --muted: #69a882;
-  --subtle: #46785a;
-  --hair: rgba(124, 255, 107, 0.24);
-  --faint: rgba(124, 255, 107, 0.11);
+  --muted: rgba(165, 255, 195, 0.65);
+  --subtle: rgba(124, 255, 107, 0.44);
+  --hair: rgba(124, 255, 107, 0.34);
+  --faint: rgba(124, 255, 107, 0.14);
   --inv-bg: #7cff6b;
-  --inv-ink: #020804;
+  --inv-ink: #020604;
   --accent: #7cff6b;
   --sans: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
 [data-theme='obsidian_slate'] {
-  --bg: #0c0d10;
-  --surface: #12141a;
-  --elevated: #191c24;
-  --panel: rgba(15, 17, 22, 0.94);
+  --bg: #0b0c0f;
+  --surface: #0b0c0f;
+  --elevated: #14161d;
+  --panel: rgba(11, 12, 15, 0.94);
   --ink: #f4f5f7;
-  --muted: #8f96a6;
-  --subtle: #687082;
-  --hair: rgba(255, 255, 255, 0.16);
-  --faint: rgba(255, 255, 255, 0.07);
+  --muted: rgba(244, 245, 247, 0.6);
+  --subtle: rgba(244, 245, 247, 0.4);
+  --hair: rgba(255, 255, 255, 0.24);
+  --faint: rgba(255, 255, 255, 0.1);
   --inv-bg: #f4f5f7;
-  --inv-ink: #0c0d10;
+  --inv-ink: #0b0c0f;
 }
 
 [data-theme='deep_midnight'] {
   --bg: #040611;
-  --surface: #090d1f;
-  --elevated: #101630;
-  --panel: rgba(7, 11, 26, 0.94);
+  --surface: #040611;
+  --elevated: #0b1026;
+  --panel: rgba(4, 6, 17, 0.94);
   --ink: #eef2ff;
-  --muted: #8b95b8;
-  --subtle: #5f6a8e;
-  --hair: rgba(155, 175, 255, 0.22);
-  --faint: rgba(155, 175, 255, 0.09);
+  --muted: rgba(238, 242, 255, 0.6);
+  --subtle: rgba(238, 242, 255, 0.4);
+  --hair: rgba(155, 175, 255, 0.28);
+  --faint: rgba(155, 175, 255, 0.12);
   --inv-bg: #eef2ff;
   --inv-ink: #040611;
 }
 
 [data-theme='warm_ink'] {
-  --bg: #0c0a09;
-  --surface: #14110f;
-  --elevated: #1d1916;
-  --panel: rgba(18, 15, 13, 0.94);
+  --bg: #0a0908;
+  --surface: #0a0908;
+  --elevated: #161311;
+  --panel: rgba(10, 9, 8, 0.94);
   --ink: #faf5ef;
-  --muted: #a19589;
-  --subtle: #786d63;
-  --hair: rgba(250, 240, 225, 0.2);
-  --faint: rgba(250, 240, 225, 0.08);
+  --muted: rgba(250, 245, 239, 0.62);
+  --subtle: rgba(250, 245, 239, 0.42);
+  --hair: rgba(250, 240, 225, 0.28);
+  --faint: rgba(250, 240, 225, 0.11);
   --inv-bg: #faf5ef;
-  --inv-ink: #0c0a09;
+  --inv-ink: #0a0908;
 }
 
 * {
@@ -108,9 +108,10 @@ body,
   overflow: hidden;
 }
 
+/* 3-part MindCorpus architecture: 170px rail | fluid stage | optional 390px Your AI | 34px stage rail */
 .ac-shell {
   display: grid;
-  grid-template-columns: 228px 1fr;
+  grid-template-columns: 170px minmax(0, 1fr) 34px;
   width: 100vw;
   height: 100vh;
   background: var(--bg);
@@ -118,109 +119,121 @@ body,
 }
 
 .ac-shell.with-ai {
-  grid-template-columns: 228px minmax(0, 1fr) 360px;
+  grid-template-columns: 170px minmax(0, 1fr) 390px 34px;
 }
 
-/* Left Sidebar */
+/* ==================== LEFT SIDEBAR (EXACT 170px MINDCORPUS RAIL) ==================== */
 .ac-sidebar {
   display: flex;
   flex-direction: column;
+  padding: 22px 16px 18px;
   border-right: 1px solid var(--hair);
   background: var(--bg);
   z-index: 20;
   user-select: none;
+  position: relative;
 }
 
 .ac-brand-area {
-  padding: 16px 16px 0;
   cursor: pointer;
 }
 
-.ac-spectrum-bar {
+.ac-wordmark {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: var(--ink);
+  font-weight: 400;
+  transition: opacity 0.15s;
+}
+
+.ac-wordmark b {
+  font-weight: 700;
+}
+
+.ac-brand-area:hover .ac-wordmark {
+  opacity: 0.78;
+}
+
+/* Signature MindCorpus 26px x 2px spectrum dash */
+.ac-spectrum-dash {
   height: 2px;
-  width: 100%;
+  width: 26px;
   background: var(--spectrum);
-  margin-top: 10px;
+  margin: 12px 0 18px;
 }
 
 .ac-spectrum-short {
   height: 2px;
-  width: 180px;
+  width: 160px;
   background: var(--spectrum);
-  margin: 12px 0 22px;
-}
-
-.ac-space-pill {
-  margin-top: 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--mono);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
+  margin: 14px 0 26px;
 }
 
 .ac-search-btn {
-  margin: 16px 14px 10px;
+  width: 100%;
+  height: 28px;
+  padding: 0 9px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 11px;
-  background: var(--surface);
-  border: 1px solid var(--hair);
-  color: var(--muted);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  color: var(--ink);
   font-family: var(--sans);
-  font-size: 13px;
+  font-size: 12.5px;
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
+  transition: border-color 0.15s;
+}
+
+[data-theme='phase2_paper'] .ac-search-btn {
+  border-color: rgba(0, 0, 0, 0.45);
 }
 
 .ac-search-btn:hover {
   border-color: var(--ink);
-  color: var(--ink);
 }
 
 .ac-kbd {
   font-family: var(--mono);
   font-size: 11px;
-  color: var(--subtle);
+  color: var(--muted);
 }
 
 .ac-nav {
   display: flex;
   flex-direction: column;
-  padding: 6px 0;
+  margin-top: 22px;
   flex: 1;
-  overflow-y: auto;
 }
 
 .ac-nav-item {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px 18px;
+  padding: 5.5px 0 5.5px 11px;
   background: transparent;
   border: none;
   color: var(--muted);
   font-family: var(--sans);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 14.5px;
+  font-weight: 400;
   text-align: left;
   cursor: pointer;
-  transition: color 0.12s, background 0.12s;
+  transition: color 0.12s;
+}
+
+.ac-nav-item.gap-above {
+  margin-top: 16px;
 }
 
 .ac-nav-item:hover {
   color: var(--ink);
-  background: var(--faint);
 }
 
 .ac-nav-item.active {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .ac-nav-item.active::before {
@@ -229,45 +242,29 @@ body,
   left: 0;
   top: 7px;
   bottom: 7px;
-  width: 2.5px;
+  width: 2px;
   background: var(--accent);
 }
 
-.ac-nav-badge {
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--subtle);
-}
-
 .ac-sidebar-footer {
-  padding: 14px 16px;
-  border-top: 1px solid var(--faint);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  border-top: 1px solid var(--hair);
+  padding-top: 12px;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ac-status-pulse {
+  color: var(--muted);
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 .ac-status-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--subtle);
-}
-
-.ac-status-dot.live {
-  background: #2ee6d6;
-  box-shadow: 0 0 8px #2ee6d6;
+  background: #7cff6b;
+  flex-shrink: 0;
   animation: acPulse 1.4s infinite;
 }
 
@@ -279,11 +276,11 @@ body,
   }
   50% {
     opacity: 0.4;
-    transform: scale(1.3);
+    transform: scale(1.25);
   }
 }
 
-/* Main Workspace */
+/* ==================== MAIN WORKSPACE STAGE ==================== */
 .ac-main {
   position: relative;
   height: 100vh;
@@ -295,57 +292,113 @@ body,
 .ac-scroll-view {
   height: 100%;
   overflow-y: auto;
-  padding: 36px 44px 80px;
+  padding: 40px 48px 84px;
 }
 
 .ac-page-title {
   margin: 0;
-  font-size: 38px;
-  font-weight: 800;
+  font-size: 40px;
+  font-weight: 700;
   letter-spacing: -0.035em;
-  line-height: 1.08;
+  line-height: 1.06;
 }
 
 .ac-page-sub {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   color: var(--muted);
   font-size: 15px;
-  max-width: 680px;
+  max-width: 640px;
   line-height: 1.5;
 }
 
 .ac-mono-label {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10.5px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   color: var(--muted);
 }
 
-/* Top Floating Controls on Brain */
-.ac-brain-topbar {
+/* Quiet unobtrusive top-right brain micro-controls (faded until hovered!) */
+.ac-brain-microbar {
   position: absolute;
   top: 16px;
   right: 18px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   z-index: 15;
+  opacity: 0.32;
+  transition: opacity 0.2s ease;
 }
 
+.ac-brain-microbar:hover,
+.ac-brain-microbar.pinned {
+  opacity: 1;
+}
+
+.ac-morph-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ac-morph-inline input[type='range'] {
+  width: 62px;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+/* MindCorpus signature 10x10px Words-on-the-brain dot toggle */
+.ac-words-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  padding: 0;
+  border: 1px solid var(--ink);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.ac-words-dot[aria-pressed='true'] {
+  background: var(--ink);
+}
+
+.ac-phase-pill {
+  width: 26px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--inv-bg);
+  color: var(--inv-ink);
+  border: 1px solid var(--inv-bg);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Crisp MindCorpus Buttons (sharp 0px corners, stark hairlines) */
 .ac-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 7px 12px;
-  background: var(--panel);
+  background: transparent;
   border: 1px solid var(--hair);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 400;
   cursor: pointer;
-  transition: border-color 0.14s, background 0.14s;
+  transition: border-color 0.14s, background 0.14s, color 0.14s;
 }
 
 .ac-btn:hover {
@@ -360,59 +413,24 @@ body,
 }
 
 .ac-btn.primary:hover {
-  opacity: 0.88;
+  opacity: 0.86;
 }
 
 .ac-btn.active {
   border-color: var(--ink);
-  background: var(--elevated);
+  font-weight: 600;
 }
 
 .ac-btn.danger {
-  border-color: rgba(255, 90, 95, 0.5);
+  border-color: rgba(255, 90, 95, 0.55);
   color: #ff5a5f;
 }
 
 .ac-btn.danger:hover {
-  background: rgba(255, 90, 95, 0.14);
+  background: rgba(255, 90, 95, 0.12);
 }
 
-.ac-phase-pill {
-  width: 34px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--inv-bg);
-  color: var(--inv-ink);
-  border: 1px solid var(--inv-bg);
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.ac-morph-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 11px;
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  font-family: var(--mono);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-}
-
-.ac-morph-box input[type='range'] {
-  width: 78px;
-  accent-color: var(--ink);
-  cursor: pointer;
-}
-
-/* AI Action Banner */
+/* AI Action Banner (.tg-chip exact MindCorpus spec) */
 .ac-ai-banner {
   position: absolute;
   top: 16px;
@@ -420,56 +438,76 @@ body,
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 14px;
-  background: var(--panel);
-  border: 1px solid var(--hair);
+  gap: 14px;
+  padding: 7px 12px;
+  background: var(--bg);
+  border: 1px solid var(--ink);
   z-index: 25;
-  font-size: 12px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.ac-ai-banner-undo {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .ac-chip-spectrum {
   display: inline-block;
   width: 14px;
-  height: 3px;
+  height: 2px;
   background: var(--spectrum);
   flex-shrink: 0;
 }
 
-/* Floating Folders Legend */
+/* ==================== BORDERLESS FLOATING FOLDERS LEGEND (.tg-key) ==================== */
 .ac-folders-legend {
   position: absolute;
   left: 20px;
-  bottom: 20px;
+  bottom: 18px;
   z-index: 15;
-  padding: 12px 14px;
-  background: var(--panel);
-  border: 1px solid var(--faint);
-  backdrop-filter: blur(8px);
-  min-width: 196px;
+  width: 224px;
+  font-size: 12.5px;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.ac-folders-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .ac-folder-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 4px 6px;
-  margin: 0 -6px;
+  gap: 8px;
+  height: 22px;
   cursor: pointer;
-  font-size: 12.5px;
   color: var(--ink);
-  border-radius: 2px;
-  transition: background 0.12s, opacity 0.12s;
+  transition: opacity 0.14s;
 }
 
 .ac-folder-row:hover {
-  background: var(--faint);
+  opacity: 0.78;
 }
 
 .ac-folder-row.dimmed {
-  opacity: 0.35;
+  opacity: 0.3;
 }
 
 .ac-folder-dot {
@@ -479,84 +517,113 @@ body,
   flex-shrink: 0;
 }
 
-/* Mini Timeline Bar Chart */
+.ac-folder-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ==================== BORDERLESS HAIRLINE MINI TIMELINE (.tg-time) ==================== */
 .ac-mini-timeline {
   position: absolute;
   right: 20px;
-  bottom: 20px;
+  bottom: 18px;
   z-index: 15;
-  padding: 12px 14px 10px;
-  background: var(--panel);
-  border: 1px solid var(--faint);
-  backdrop-filter: blur(8px);
-}
-
-.ac-timeline-bars {
+  width: 184px;
+  height: 40px;
   display: flex;
   align-items: flex-end;
-  gap: 5px;
-  height: 54px;
-  margin-top: 8px;
-}
-
-.ac-timeline-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+  gap: 2px;
   cursor: pointer;
+  user-select: none;
 }
 
-.ac-timeline-bar {
-  width: 12px;
-  background: var(--muted);
-  transition: height 0.25s, background 0.15s, opacity 0.15s;
-}
-
-.ac-timeline-bar.active {
+.ac-time-bar {
+  flex: 1;
   background: var(--ink);
+  opacity: 0.44;
+  transition: opacity 0.18s, height 0.2s;
 }
 
-.ac-timeline-bar.dimmed {
-  opacity: 0.25;
+.ac-time-bar.in-range {
+  opacity: 0.96;
 }
 
-.ac-timeline-lbl {
-  font-family: var(--mono);
-  font-size: 9px;
-  color: var(--subtle);
+.ac-time-bar.out-range {
+  opacity: 0.22;
 }
 
-/* Right Slide-Over Drawers */
+.ac-time-bracket {
+  position: absolute;
+  top: 0;
+  bottom: -2px;
+  border: 1px solid var(--ink);
+  pointer-events: none;
+}
+
+/* ==================== BORDERLESS WORDS ON THE BRAIN ==================== */
+.ac-brain-word {
+  position: absolute;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  opacity: 0.66;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  text-shadow: 0 0 8px #000, 0 1px 4px #000;
+  transition: opacity 0.15s;
+}
+
+.ac-brain-word:hover {
+  opacity: 1;
+}
+
+[data-theme='phase2_paper'] .ac-brain-word {
+  text-shadow: 0 0 8px #fff, 0 1px 3px #fff;
+}
+
+.ac-brain-tooltip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 18;
+  padding: 6px 10px;
+  background: var(--bg);
+  border: 1px solid var(--hair);
+  font-size: 12px;
+  max-width: 240px;
+  transform: translate(14px, -50%);
+}
+
+/* ==================== SLIDE-OVER DRAWERS (.tg-reader / .tg-review) ==================== */
 .ac-drawer {
   position: absolute;
   top: 0;
   right: 0;
-  width: min(470px, 92%);
+  width: min(410px, 92%);
   height: 100%;
-  background: var(--surface);
+  background: var(--bg);
   border-left: 1px solid var(--hair);
   z-index: 30;
   display: flex;
   flex-direction: column;
-  box-shadow: -18px 0 48px rgba(0, 0, 0, 0.55);
 }
 
 .ac-drawer-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 20px 22px 16px;
+  padding: 22px 20px 16px;
   border-bottom: 1px solid var(--hair);
 }
 
 .ac-drawer-body {
   flex: 1;
   overflow-y: auto;
-  padding: 20px 22px 32px;
+  padding: 20px;
 }
 
-/* Diff tokens */
 .ac-diff-del {
   background: rgba(255, 90, 95, 0.22);
   color: #ff8c90;
@@ -570,55 +637,35 @@ body,
   padding: 0 2px;
 }
 
-/* Your AI Right Panel */
+/* ==================== YOUR AI PANEL (EXACT .tg-chat MINDCORPUS SPEC) ==================== */
 .ac-ai-panel {
   display: flex;
   flex-direction: column;
   border-left: 1px solid var(--hair);
   background: var(--bg);
   height: 100vh;
-  width: 360px;
-  max-width: 360px;
+  width: 390px;
+  max-width: 390px;
   min-width: 0;
   overflow: hidden;
   z-index: 22;
 }
 
 .ac-ai-header {
-  padding: 16px 18px 12px;
+  padding: 18px 20px 16px;
   border-bottom: 1px solid var(--hair);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.ac-ai-stages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--faint);
-}
-
-.ac-stage-pill {
-  padding: 4px 8px;
-  background: var(--surface);
-  border: 1px solid var(--hair);
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  cursor: pointer;
-}
-
-.ac-stage-pill:hover {
-  border-color: var(--ink);
-  color: var(--ink);
-}
-
 .ac-ai-messages {
   flex: 1;
   overflow-y: auto;
-  padding: 16px;
+  padding: 20px 20px 10px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -627,13 +674,14 @@ body,
 .ac-msg-user {
   align-self: flex-end;
   max-width: 86%;
+  width: fit-content;
   background: var(--inv-bg);
   color: var(--inv-ink);
-  padding: 10px 14px;
+  padding: 9px 13px;
   border-radius: 14px 14px 3px 14px;
-  font-size: 13px;
-  line-height: 1.45;
-  font-weight: 500;
+  font-size: 14.5px;
+  line-height: 1.38;
+  font-weight: 400;
 }
 
 .ac-msg-chip {
@@ -641,72 +689,160 @@ body,
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  border: 1px solid var(--hair);
-  background: var(--surface);
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--muted);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: var(--bg);
+  font-size: 12.5px;
+  color: var(--ink);
   align-self: flex-start;
+  width: fit-content;
+}
+
+[data-theme='phase2_paper'] .ac-msg-chip {
+  border-color: rgba(0, 0, 0, 0.35);
 }
 
 .ac-msg-ai {
   align-self: flex-start;
-  max-width: 100%;
-  font-size: 13.5px;
-  line-height: 1.55;
+  max-width: 92%;
+  font-size: 14.5px;
+  line-height: 1.45;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 
+/* Sleek MindCorpus 12px-radius input with outlined circular mic/send icon inside right edge */
 .ac-ai-input-wrap {
-  padding: 12px 14px 16px;
-  border-top: 1px solid var(--hair);
+  padding: 0 16px 16px;
+}
+
+.ac-ai-input-box {
+  position: relative;
   display: flex;
-  gap: 8px;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  border-radius: 12px;
+  min-height: 50px;
+  padding: 4px 48px 4px 14px;
+  background: var(--bg);
+}
+
+[data-theme='phase2_paper'] .ac-ai-input-box {
+  border-color: rgba(0, 0, 0, 0.5);
 }
 
 .ac-ai-input {
-  flex: 1;
-  background: var(--surface);
-  border: 1px solid var(--hair);
-  border-radius: 999px;
-  padding: 10px 15px;
+  width: 100%;
+  background: transparent;
+  border: none;
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 13px;
+  font-size: 14.5px;
   outline: none;
 }
 
-.ac-ai-input:focus {
-  border-color: var(--ink);
+.ac-ai-input::placeholder {
+  color: var(--subtle);
 }
 
-/* Editorial Cards & Grids */
+.ac-ai-circle-btn {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.14s, color 0.14s;
+}
+
+.ac-ai-circle-btn:hover,
+.ac-ai-circle-btn.ready {
+  background: var(--inv-bg);
+  color: var(--inv-ink);
+}
+
+/* ==================== FAR-RIGHT 34px VERTICAL STAGE RAIL (.side-tab) ==================== */
+.ac-stage-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 0;
+  gap: 8px;
+  border-left: 1px solid var(--hair);
+  background: var(--bg);
+  z-index: 24;
+  user-select: none;
+}
+
+.ac-stage-box {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--hair);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+
+.ac-stage-box:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.ac-stage-box.active {
+  background: var(--inv-bg);
+  border-color: var(--inv-bg);
+  color: var(--inv-ink);
+  font-weight: 700;
+}
+
+.ac-stage-box.accent-border {
+  border-color: rgba(255, 90, 95, 0.7);
+  color: var(--ink);
+}
+
+/* ==================== EDITORIAL SUBVIEWS (MINIMALIST HAIRLINES, ZERO BULKY CARDS) ==================== */
 .ac-grid-2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 16px;
+  gap: 20px;
 }
 
 .ac-card {
-  background: var(--surface);
-  border: 1px solid var(--hair);
-  padding: 18px 20px;
+  background: transparent;
+  border-top: 1px solid var(--hair);
+  padding: 18px 0 8px;
 }
 
-.ac-divider {
-  border: none;
-  border-top: 1px solid var(--hair);
-  margin: 24px 0;
+.ac-card-framed {
+  background: transparent;
+  border: 1px solid var(--hair);
+  padding: 18px 20px;
 }
 
 .ac-input,
 .ac-select,
 .ac-textarea {
-  background: var(--bg);
+  background: transparent;
   border: 1px solid var(--hair);
   color: var(--ink);
-  padding: 9px 11px;
+  padding: 8px 11px;
   font-family: var(--sans);
   font-size: 13px;
   outline: none;
@@ -728,7 +864,7 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 8px;
+  padding: 2px 7px;
   font-family: var(--mono);
   font-size: 10px;
   text-transform: uppercase;
@@ -738,53 +874,47 @@ body,
 }
 
 .ac-pill.blue {
-  border-color: rgba(77, 163, 255, 0.55);
+  border-color: rgba(77, 163, 255, 0.65);
   color: #4da3ff;
-  background: rgba(77, 163, 255, 0.12);
 }
 
 .ac-pill.green {
-  border-color: rgba(124, 255, 107, 0.55);
+  border-color: rgba(124, 255, 107, 0.65);
   color: #7cff6b;
-  background: rgba(124, 255, 107, 0.12);
 }
 
 .ac-pill.amber {
-  border-color: rgba(255, 159, 28, 0.55);
+  border-color: rgba(255, 159, 28, 0.65);
   color: #ff9f1c;
-  background: rgba(255, 159, 28, 0.12);
 }
 
 .ac-pill.red {
-  border-color: rgba(255, 90, 95, 0.55);
+  border-color: rgba(255, 90, 95, 0.65);
   color: #ff5a5f;
-  background: rgba(255, 90, 95, 0.12);
 }
 
 /* Command Palette Modal */
 .ac-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.78);
   z-index: 100;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding-top: 11vh;
+  padding-top: 12vh;
 }
 
 .ac-palette {
-  width: min(620px, 92vw);
-  background: var(--surface);
-  border: 1px solid var(--hair);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+  width: min(580px, 92vw);
+  background: var(--bg);
+  border: 1px solid var(--ink);
   overflow: hidden;
 }
 
 .ac-palette-input {
   width: 100%;
-  padding: 16px 18px;
+  padding: 15px 18px;
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--hair);
@@ -809,46 +939,13 @@ body,
 }
 
 .ac-palette-item:hover {
-  background: var(--faint);
-}
-
-/* 3D Brain Hover Tooltip & Labels */
-.ac-brain-tooltip {
-  position: absolute;
-  pointer-events: none;
-  z-index: 18;
-  padding: 7px 11px;
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  font-size: 12px;
-  max-width: 260px;
-  transform: translate(14px, -50%);
-}
-
-.ac-brain-word {
-  position: absolute;
-  pointer-events: none;
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 2px 6px;
-  background: rgba(0, 0, 0, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-}
-
-[data-theme='phase2_paper'] .ac-brain-word {
-  background: rgba(255, 255, 255, 0.85);
-  border-color: rgba(0, 0, 0, 0.18);
-  color: #000;
+  background: var(--elevated);
 }
 
 /* CRT Terminal */
 .ac-terminal {
   background: #020604;
-  border: 1px solid rgba(124, 255, 107, 0.3);
+  border: 1px solid rgba(124, 255, 107, 0.34);
   padding: 18px;
   font-family: var(--mono);
   font-size: 12.5px;
@@ -866,16 +963,15 @@ body,
   margin-bottom: 12px;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 980px) {
   .ac-shell,
   .ac-shell.with-ai {
-    grid-template-columns: 180px 1fr;
+    grid-template-columns: 154px minmax(0, 1fr) 34px;
   }
   .ac-ai-panel {
     position: fixed;
-    right: 0;
+    right: 34px;
     top: 0;
-    width: min(360px, 90vw);
-    box-shadow: -12px 0 36px rgba(0, 0, 0, 0.65);
+    width: min(360px, 82vw);
   }
 }

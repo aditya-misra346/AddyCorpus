@@ -106,84 +106,87 @@ function projectBrainCoords(
   id: string,
   kind: EntryKind,
   colorIdx: number,
-  createdAtMs: number
+  _createdAtMs: number
 ): { brainPos: [number, number, number]; clusterPos: [number, number, number]; region: 'cortex' | 'cerebellum' | 'spine' } {
   const r1 = (fnvHash(id, 0x811c9dc5) % 10000) / 10000;
   const r2 = (fnvHash(id, 0x9e3779b9) % 10000) / 10000;
   const r3 = (fnvHash(id, 0x85ebca6b) % 10000) / 10000;
+  const r4 = (fnvHash(id, 0xc2b2ae35) % 10000) / 10000;
   const cIdx = ((colorIdx % 8) + 8) % 8;
   const ang = (cIdx / 8) * Math.PI * 2;
   const clusterPos: [number, number, number] = [
-    +(Math.cos(ang) * 3.1 + (r1 - 0.5) * 1.1).toFixed(3),
-    +((cIdx % 2 === 0 ? 0.9 : -0.8) + 0.3 + (r2 - 0.5) * 1.0).toFixed(3),
-    +(Math.sin(ang) * 3.1 + (r3 - 0.5) * 1.1).toFixed(3),
+    +(Math.cos(ang) * 2.75 + (r1 - 0.5) * 0.85).toFixed(3),
+    +((cIdx % 2 === 0 ? 0.85 : -0.75) + 0.15 + (r2 - 0.5) * 0.8).toFixed(3),
+    +(Math.sin(ang) * 2.75 + (r3 - 0.5) * 0.85).toFixed(3),
   ];
 
-  if ((kind === 'chat_turn' || kind === 'quick_note' || kind === 'commit') && r3 < 0.34) {
-    const minT = Date.parse('2025-11-01T00:00:00Z');
-    const maxT = Date.parse('2026-10-31T00:00:00Z');
-    const tNorm = Math.max(0, Math.min(1, (createdAtMs - minT) / (maxT - minT)));
-    const y = -0.75 - (1 - tNorm) * 3.1;
-    const taper = 0.42 - (1 - tNorm) * 0.16;
-    const theta = r1 * Math.PI * 2;
-    const rad = taper * (0.45 + 0.55 * Math.sqrt(r2));
-    const zCurve = -0.35 - Math.sin((1 - tNorm) * Math.PI) * 0.28;
-    return {
-      region: 'spine',
-      brainPos: [+(Math.cos(theta) * rad).toFixed(3), +y.toFixed(3), +(zCurve + Math.sin(theta) * rad).toFixed(3)],
-      clusterPos,
-    };
-  }
-
-  if (cIdx === 7 && r2 < 0.55) {
-    const side = r1 < 0.5 ? -1 : 1;
-    const phi = r2 * Math.PI;
-    const theta = r3 * Math.PI * 2;
-    const rad = 0.65 + 0.3 * r1;
+  // Lobe 7 -> Tucked oval cerebellum underneath posterior cortex
+  if (cIdx === 7) {
+    const u = r1 * Math.PI * 2;
+    const v = Math.acos(2 * r2 - 1);
+    const shell = 0.62 + 0.38 * Math.pow(r3, 0.55);
     return {
       region: 'cerebellum',
       brainPos: [
-        +(side * (0.55 + Math.abs(Math.cos(theta)) * rad * 0.85)).toFixed(3),
-        +(-0.82 + Math.cos(phi) * 0.48).toFixed(3),
-        +(-1.42 + Math.sin(theta) * Math.sin(phi) * 0.62).toFixed(3),
+        +(-1.08 + Math.sin(v) * Math.cos(u) * 0.84 * shell).toFixed(3),
+        +(-0.96 + Math.cos(v) * 0.42 * shell + 0.025 * Math.sin(u * 14)).toFixed(3),
+        +(Math.sin(v) * Math.sin(u) * 1.05 * shell).toFixed(3),
       ],
       clusterPos,
     };
   }
 
-  const lobes: Array<[number, number, number]> = [
-    [-1.15, 0.95, 1.35],
-    [1.15, 0.95, 1.35],
-    [-1.45, 0.25, 0.15],
-    [1.45, 0.25, 0.15],
-    [-1.15, 1.25, -0.55],
-    [1.15, 1.25, -0.55],
-    [-0.95, 0.45, -1.55],
-    [0.95, 0.45, -1.55],
+  if ((kind === 'commit' || kind === 'quick_note') && r4 < 0.18) {
+    const t = r2;
+    const theta = r1 * Math.PI * 2;
+    const rad = (0.28 - t * 0.09) * (0.45 + 0.55 * Math.sqrt(r3));
+    return {
+      region: 'spine',
+      brainPos: [+(-0.22 + Math.cos(theta) * rad - t * 0.12).toFixed(3), +(-0.78 - t * 0.92).toFixed(3), +(Math.sin(theta) * rad).toFixed(3)],
+      clusterPos,
+    };
+  }
+
+  const lobes: Array<[number, number, number, number, number]> = [
+    [0.35, -0.05, 0.72, 0.55, 0.85],
+    [-1.42, 0.22, 0.85, 0.78, 0.95],
+    [-0.95, 0.92, 0.88, 0.65, 1.0],
+    [0.12, -0.46, 1.08, 0.52, 1.05],
+    [-0.12, 1.16, 0.98, 0.58, 1.05],
+    [0.88, 0.96, 0.88, 0.62, 1.0],
+    [1.46, 0.16, 0.86, 0.82, 0.98],
+    [-1.08, -0.96, 0.84, 0.42, 1.0],
   ];
-  const [lx, ly, lz] = lobes[cIdx];
-  const hemi = lx < 0 ? -1 : 1;
-  const sx = lx + (r1 - 0.5) * 1.15;
-  const sy = ly + (r2 - 0.5) * 1.05;
-  const sz = lz + (r3 - 0.5) * 1.25;
-  const rx = 2.05;
-  const ry = 1.65;
-  const rz = 2.55;
-  const mag = Math.sqrt((sx / rx) ** 2 + ((sy - 0.55) / ry) ** 2 + (sz / rz) ** 2) || 1;
-  const shellR = 0.76 + 0.26 * Math.pow(r3, 0.6);
-  let bx = (sx / rx / mag) * rx * shellR;
-  let by = 0.55 + ((sy - 0.55) / ry / mag) * ry * shellR;
-  let bz = (sz / rz / mag) * rz * shellR;
-  const gyri = 0.085 * Math.sin(bx * 5.2 + bz * 4.1) * Math.cos(by * 5.7);
-  bx += Math.sign(bx || hemi) * gyri;
-  by += gyri * 0.8;
-  bz += gyri * 0.7;
-  if (Math.abs(bx) < 0.14) bx = hemi * (0.14 + r1 * 0.12);
-  if (by < -0.52) by = -0.52 + r2 * 0.25;
+  const [lx, ly, lrx, lry, lrz] = lobes[cIdx];
+  const hemi = r4 < 0.5 ? -1 : 1;
+  const u = r1 * Math.PI * 2;
+  const v = Math.acos(2 * r2 - 1);
+  const rad = Math.pow(r3, 0.45);
+  let sx = lx + Math.sin(v) * Math.cos(u) * lrx * rad;
+  let sy = ly + Math.cos(v) * lry * rad;
+  let sz = hemi * (0.14 + Math.abs(Math.sin(v) * Math.sin(u)) * lrz * rad);
+
+  const rx = 2.22;
+  const ry = 1.48;
+  const rz = 1.52;
+  const dist = Math.sqrt((sx / rx) ** 2 + ((sy - 0.25) / ry) ** 2 + (sz / rz) ** 2) || 1;
+  if (dist > 1.0) {
+    const snap = 0.84 + 0.16 * r3;
+    sx = (sx / rx / dist) * rx * snap;
+    sy = 0.25 + ((sy - 0.25) / ry / dist) * ry * snap;
+    sz = (sz / rz / dist) * rz * snap;
+  }
+  if (sx < -0.55 && sy < -0.45) sy = -0.45 + Math.abs(sy + 0.45) * 0.25;
+  if (sx > 1.1 && sy < -0.38) sy = -0.38 + Math.abs(sy + 0.38) * 0.25;
+  const fold = 0.055 * Math.sin(sx * 4.8 + sz * 3.9) * Math.cos(sy * 5.1);
+  sx += fold * 0.7;
+  sy += fold * 0.8;
+  sz += Math.sign(sz || hemi) * fold * 0.7;
+  if (Math.abs(sz) < 0.1) sz = hemi * (0.1 + r1 * 0.08);
 
   return {
     region: 'cortex',
-    brainPos: [+bx.toFixed(3), +by.toFixed(3), +bz.toFixed(3)],
+    brainPos: [+sx.toFixed(3), +sy.toFixed(3), +sz.toFixed(3)],
     clusterPos,
   };
 }

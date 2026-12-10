@@ -7,9 +7,8 @@ import { MoreView } from './components/MoreView';
 import { NotesView, WriteView } from './components/NotesAndWriteView';
 import { ReviewDrawer } from './components/ReviewDrawer';
 import { TablesView } from './components/TablesView';
-import { TalkPanel } from './components/TalkPanel';
+import { STAGE_PRESETS, TalkPanel, type ChatMessage } from './components/TalkPanel';
 import { WavesView } from './components/WavesView';
-import { WordmarkCanvas } from './components/WordmarkCanvas';
 import { client } from './lib/client';
 import { APP_THEMES, getPaletteColor, type AppThemeId, type DataPaletteId } from './lib/palettes';
 import type {
@@ -35,7 +34,7 @@ export const App: React.FC = () => {
   const [theme, setTheme] = useState<AppThemeId>('phase1_black');
   const [palette, setPalette] = useState<DataPaletteId>('spectrum');
   const [morph, setMorph] = useState<number>(0);
-  const [wordsOnBrain, setWordsOnBrain] = useState<boolean>(true);
+  const [wordsOnBrain, setWordsOnBrain] = useState<boolean>(false);
 
   const [snapshot, setSnapshot] = useState<BrainSnapshot | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -57,13 +56,14 @@ export const App: React.FC = () => {
   const [openEntry, setOpenEntry] = useState<EntryDetail | null>(null);
   const [reviews, setReviews] = useState<NoteReviewItem[] | null>(null);
   const [talkOpen, setTalkOpen] = useState<boolean>(true);
+  const [activeStage, setActiveStage] = useState<number | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [paletteOpen, setPaletteOpen] = useState<boolean>(false);
 
   const [aiStatus, setAiStatus] = useState<string>('NO AI RUNNING NOW');
   const [aiBusy, setAiBusy] = useState<boolean>(false);
   const [banner, setBanner] = useState<{ text: string; canUndo?: boolean } | null>(null);
 
-  // Sync HTML data-theme attribute
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
@@ -84,7 +84,6 @@ export const App: React.FC = () => {
     [activeSpaceId, activeNote]
   );
 
-  // Apply live UI commands from either Your AI panel or external MCP server via WebSocket
   const applyUiCommand = useCallback(
     async (cmd: Pick<UICommand, 'type' | 'payload' | 'undoActionId'>) => {
       setAiBusy(true);
@@ -92,7 +91,7 @@ export const App: React.FC = () => {
       setTimeout(() => {
         setAiBusy(false);
         setAiStatus('NO AI RUNNING NOW');
-      }, 2400);
+      }, 2200);
 
       const p = cmd.payload ?? {};
       if (cmd.type === 'show_brain') {
@@ -167,7 +166,6 @@ export const App: React.FC = () => {
     [refreshData]
   );
 
-  // Boot AddyCorpus client & subscribe to MCP live window commands
   useEffect(() => {
     let unsub = () => {};
     void (async () => {
@@ -185,7 +183,6 @@ export const App: React.FC = () => {
     return () => unsub();
   }, []);
 
-  // Report live UI state back to daemon so MCP `ui_get_state` reads real window state
   useEffect(() => {
     client.reportUiState({
       view,
@@ -200,7 +197,6 @@ export const App: React.FC = () => {
     });
   }, [view, isolatedFolderId, timeRange, openEntry, morph, wordsOnBrain, activeSpaceId, theme, palette]);
 
-  // Global keyboard shortcuts (⌘K / ⌥⌘K palette, ⌘` CRT Terminal)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -225,10 +221,23 @@ export const App: React.FC = () => {
   };
 
   const handleTalkSend = async (message: string, confirmed = false): Promise<TalkActionResult> => {
+    setTalkOpen(true);
     setAiBusy(true);
-    setAiStatus('YOUR AI · THINKING');
+    setAiStatus('YOUR AI RUNNING');
+    setMessages((prev) => [...prev, { id: `u_${Date.now()}`, role: 'user', text: message }]);
     try {
       const res = await client.talk(message, confirmed);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a_${Date.now()}`,
+          role: 'ai',
+          text: res.reply,
+          chip: res.chipText,
+          requiresConfirmation: res.requiresConfirmation,
+          confirmationPrompt: res.confirmationPrompt,
+        },
+      ]);
       if (res.uiCommand) {
         await applyUiCommand(res.uiCommand);
       }
@@ -237,6 +246,14 @@ export const App: React.FC = () => {
       setAiBusy(false);
       setAiStatus('NO AI RUNNING NOW');
     }
+  };
+
+  const triggerStage = async (stageNum: number) => {
+    const st = STAGE_PRESETS.find((s) => s.num === stageNum);
+    if (!st) return;
+    setActiveStage(stageNum);
+    setMessages([]);
+    await handleTalkSend(st.prompt, false);
   };
 
   const handleUndoBanner = async () => {
@@ -248,6 +265,7 @@ export const App: React.FC = () => {
     setIsolatedFolderId(null);
     setTimeRange(null);
     setHighlightedIds([]);
+    setActiveStage(null);
     await refreshData();
   };
 
@@ -260,33 +278,82 @@ export const App: React.FC = () => {
   };
 
   const currentPhaseBadge = APP_THEMES.find((t) => t.id === theme)?.phaseBadge ?? 'P1';
-  const activeSpaceName = spaces.find((s) => s.id === activeSpaceId)?.name ?? 'All Mind';
   const isLightMode = theme === 'phase2_paper';
 
-  const maxBucket = Math.max(1, ...(snapshot?.timeline.map((t) => t.count) ?? [1]));
+  // Expand monthly buckets into a dense MindCorpus-style 36-bar vertical hairline strip
+  const timelineBuckets = snapshot?.timeline ?? [];
+  const denseBars: Array<{ month: string; heightPct: number; inRange: boolean }> = [];
+  const maxBucket = Math.max(1, ...timelineBuckets.map((b) => b.count));
+  timelineBuckets.forEach((b, idx) => {
+    const inRange = !timeRange || (b.month >= timeRange.startMonth && b.month <= timeRange.endMonth);
+    const base = Math.max(18, Math.round((b.count / maxBucket) * 86));
+    // 3 hairline sub-bars per month for the authentic dense spectrogram look
+    for (let k = 0; k < 3; k++) {
+      const jitter = ((idx * 7 + k * 13) % 21) - 10;
+      denseBars.push({
+        month: b.month,
+        heightPct: Math.max(14, Math.min(96, base + jitter)),
+        inRange,
+      });
+    }
+  });
+
+  // Compute crisp 1px white selection bracket bounds over the dense bar strip when a date range is active
+  let bracketStyle: React.CSSProperties | null = null;
+  if (timeRange && denseBars.length > 0) {
+    const firstIdx = denseBars.findIndex((b) => b.inRange);
+    let lastIdx = -1;
+    for (let i = denseBars.length - 1; i >= 0; i--) {
+      if (denseBars[i].inRange) {
+        lastIdx = i;
+        break;
+      }
+    }
+    if (firstIdx >= 0 && lastIdx >= firstIdx) {
+      bracketStyle = {
+        left: `${(firstIdx / denseBars.length) * 100}%`,
+        width: `${((lastIdx - firstIdx + 1) / denseBars.length) * 100}%`,
+      };
+    }
+  }
 
   return (
     <div className={`ac-shell ${talkOpen ? 'with-ai' : ''}`}>
-      {/* LEFT SIDEBAR */}
+      {/* ==================== LEFT 170px MINDCORPUS SIDEBAR ==================== */}
       <aside className="ac-sidebar">
-        <div className="ac-brand-area" onClick={() => setSpaceMenuOpen((v) => !v)} title="Click to switch Spaces / AddySpaces">
-          <WordmarkCanvas text="AddyCorpus" palette={palette} lightMode={isLightMode} />
-          <div className="ac-space-pill">
-            <span>SPACE: {activeSpaceName}</span>
-            <span>▾</span>
+        <div
+          className="ac-brand-area"
+          onClick={() => setSpaceMenuOpen((v) => !v)}
+          title="Click to switch Spaces / AddySpaces"
+        >
+          <div className="ac-wordmark">
+            <b>Addy</b>Corpus
           </div>
-          <div className="ac-spectrum-bar" />
+          <div className="ac-spectrum-dash" />
         </div>
 
-        {/* Spaces Popover */}
+        {/* Clean Spaces Dropdown (only visible when wordmark clicked) */}
         {spaceMenuOpen && (
-          <div style={{ margin: '8px 14px 0', border: '1px solid var(--hair)', background: 'var(--surface)', padding: 6 }}>
-            <div className="ac-mono-label" style={{ fontSize: 9.5, padding: '4px 6px' }}>SWITCH SPACE (NO DATA COPIED)</div>
+          <div
+            style={{
+              position: 'absolute',
+              top: 56,
+              left: 16,
+              right: 16,
+              border: '1px solid var(--hair)',
+              background: 'var(--bg)',
+              padding: 8,
+              zIndex: 40,
+            }}
+          >
+            <div className="ac-mono-label" style={{ fontSize: 9.5, marginBottom: 6 }}>
+              SPACES
+            </div>
             {spaces.map((sp) => (
               <div
                 key={sp.id}
                 className="ac-folder-row"
-                style={{ padding: '6px 8px', margin: 0, fontWeight: (activeSpaceId ?? spaces[0]?.id) === sp.id ? 700 : 400 }}
+                style={{ fontWeight: (activeSpaceId ?? spaces[0]?.id) === sp.id ? 700 : 400 }}
                 onClick={async () => {
                   const nextSp = sp.folderIds.length === 0 ? null : sp.id;
                   setActiveSpaceId(nextSp);
@@ -296,9 +363,6 @@ export const App: React.FC = () => {
                 }}
               >
                 <span>{sp.name}</span>
-                <span className="ac-mono-label" style={{ fontSize: 9.5 }}>
-                  {sp.folderIds.length ? `${sp.folderIds.length}f` : 'ALL'}
-                </span>
               </div>
             ))}
           </div>
@@ -312,69 +376,42 @@ export const App: React.FC = () => {
         <nav className="ac-nav" aria-label="Primary navigation">
           {(
             [
-              ['brain', 'Brain', snapshot?.totalEntries],
-              ['notes', 'Notes', notes.length],
-              ['write', 'Write', undefined],
-              ['add', 'Add', undefined],
-              ['tables', 'Tables', undefined],
-              ['waves', 'Waves', undefined],
-              ['more', 'More', undefined],
-            ] as Array<[ActiveView, string, number | undefined]>
-          ).map(([id, label, count]) => (
+              ['brain', 'Brain', false],
+              ['notes', 'Notes', false],
+              ['write', 'Write', false],
+              ['add', 'Add', true],
+              ['tables', 'Tables', false],
+              ['waves', 'Waves', false],
+              ['more', 'More', false],
+            ] as Array<[ActiveView, string, boolean]>
+          ).map(([id, label, gap]) => (
             <button
               key={id}
-              className={`ac-nav-item ${view === id ? 'active' : ''}`}
+              className={`ac-nav-item ${view === id ? 'active' : ''} ${gap ? 'gap-above' : ''}`}
               onClick={() => setView(id)}
             >
-              <span>{label}</span>
-              {count !== undefined && <span className="ac-nav-badge">{count}</span>}
+              {label}
             </button>
           ))}
         </nav>
 
         <div className="ac-sidebar-footer">
-          <button
-            className={`ac-btn ${talkOpen ? 'active' : 'primary'}`}
-            style={{ width: '100%', justifyContent: 'center', marginBottom: 4 }}
-            onClick={() => setTalkOpen((v) => !v)}
-          >
-            {talkOpen ? 'Hide Your AI' : 'Open Your AI'}
-          </button>
-          <div className="ac-status-pulse">
-            <span className={`ac-status-dot ${aiBusy ? 'live' : ''}`} />
-            <span>{aiStatus}</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', opacity: 0.75 }}>
-            <span>{backendMode === 'daemon' ? 'LOCAL DAEMON' : 'BROWSER LOCAL'}</span>
-            <span>{vaultMode.toUpperCase()}</span>
-          </div>
+          {aiBusy && <span className="ac-status-dot" />}
+          <span>{aiStatus}</span>
         </div>
       </aside>
 
-      {/* CENTER WORKSPACE */}
+      {/* ==================== CENTER WORKSPACE ==================== */}
       <main className="ac-main">
-        {/* Conditional AI Action Banner */}
+        {/* Conditional MindCorpus Top AI Action Banner (.tg-chip) */}
         {banner && (
           <div className="ac-ai-banner">
-            <span className="ac-chip-spectrum" />
             <span>{banner.text}</span>
             {banner.canUndo && (
-              <button className="ac-btn primary" style={{ padding: '4px 10px' }} onClick={() => void handleUndoBanner()}>
+              <button className="ac-ai-banner-undo" onClick={() => void handleUndoBanner()}>
                 Undo
               </button>
             )}
-            <button
-              className="ac-btn"
-              style={{ padding: '4px 8px' }}
-              onClick={() => {
-                setBanner(null);
-                setIsolatedFolderId(null);
-                setTimeRange(null);
-                setHighlightedIds([]);
-              }}
-            >
-              ×
-            </button>
           </div>
         )}
 
@@ -397,9 +434,24 @@ export const App: React.FC = () => {
               }}
             />
 
-            {/* Top-Right Floating Controls */}
-            <div className="ac-brain-topbar">
-              <div className="ac-morph-box" title="Morph between Anatomical Brain and Tight Semantic Clusters">
+            {/* Unobtrusive Top-Right Micro-Controls (subtle 32% opacity until hovered) */}
+            <div className={`ac-brain-microbar ${morph > 0 || isolatedFolderId || timeRange ? 'pinned' : ''}`}>
+              {(isolatedFolderId || timeRange || highlightedIds.length > 0) && (
+                <button
+                  className="ac-btn"
+                  style={{ padding: '4px 9px', fontSize: 11 }}
+                  onClick={() => {
+                    setIsolatedFolderId(null);
+                    setTimeRange(null);
+                    setHighlightedIds([]);
+                    setBanner(null);
+                    setActiveStage(null);
+                  }}
+                >
+                  Clear filter
+                </button>
+              )}
+              <div className="ac-morph-inline" title="Morph between Anatomical Brain and Semantic Clusters">
                 <span>Brain</span>
                 <input
                   type="range"
@@ -412,25 +464,12 @@ export const App: React.FC = () => {
                 <span>Clusters</span>
               </div>
               <button
-                className={`ac-btn ${wordsOnBrain ? 'active' : ''}`}
+                className="ac-words-dot"
                 aria-pressed={wordsOnBrain}
+                aria-label="Words on the brain"
+                title={wordsOnBrain ? 'Hide words on the brain' : 'Show words on the brain'}
                 onClick={() => setWordsOnBrain((v) => !v)}
-              >
-                Words on the brain
-              </button>
-              {(isolatedFolderId || timeRange || highlightedIds.length > 0) && (
-                <button
-                  className="ac-btn"
-                  onClick={() => {
-                    setIsolatedFolderId(null);
-                    setTimeRange(null);
-                    setHighlightedIds([]);
-                    setBanner(null);
-                  }}
-                >
-                  Show All
-                </button>
-              )}
+              />
               <button
                 className="ac-phase-pill"
                 title="Cycle MindCorpus Phase 1 (Black) / Phase 2 (Paper) / Phase 3 (CRT)"
@@ -438,28 +477,14 @@ export const App: React.FC = () => {
               >
                 {currentPhaseBadge}
               </button>
-              {!talkOpen && (
-                <button className="ac-btn primary" onClick={() => setTalkOpen(true)}>
-                  Your AI
-                </button>
-              )}
             </div>
 
-            {/* Bottom-Left Floating FOLDERS Legend */}
+            {/* Borderless Floating FOLDERS Legend (exact .tg-key spec) */}
             {snapshot && (
               <div className="ac-folders-legend">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <span className="ac-mono-label" style={{ fontSize: 10 }}>
-                    FOLDERS ({snapshot.folders.length})
-                  </span>
-                  {isolatedFolderId && (
-                    <button
-                      style={{ background: 'none', border: 'none', color: 'var(--muted)', fontSize: 10, cursor: 'pointer', fontFamily: 'var(--mono)' }}
-                      onClick={() => setIsolatedFolderId(null)}
-                    >
-                      CLEAR
-                    </button>
-                  )}
+                <div className="ac-folders-head">
+                  <span>FOLDERS</span>
+                  <span>{snapshot.folders.length}</span>
                 </div>
                 {snapshot.folders.map((f) => {
                   const isDim = Boolean(isolatedFolderId && isolatedFolderId !== f.id);
@@ -472,59 +497,36 @@ export const App: React.FC = () => {
                         setHighlightedIds([]);
                       }}
                     >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                        <span className="ac-folder-dot" style={{ background: getPaletteColor(palette, f.colorIdx) }} />
-                        <span>{f.name}</span>
-                      </span>
-                      <span className="ac-mono-label" style={{ fontSize: 11 }}>{f.entryCount}</span>
+                      <span className="ac-folder-dot" style={{ background: getPaletteColor(palette, f.colorIdx) }} />
+                      <span>{f.name}</span>
+                      <span className="ac-folder-count">{f.entryCount}</span>
                     </div>
                   );
                 })}
               </div>
             )}
 
-            {/* Bottom-Right Floating Mini Activity Timeline */}
-            {snapshot && snapshot.timeline.length > 0 && (
-              <div className="ac-mini-timeline">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
-                  <span className="ac-mono-label" style={{ fontSize: 10 }}>
-                    {timeRange ? `${timeRange.startMonth} → ${timeRange.endMonth}` : 'ACTIVITY TIMELINE'}
-                  </span>
-                  {timeRange && (
-                    <button
-                      style={{ background: 'none', border: 'none', color: 'var(--muted)', fontSize: 10, cursor: 'pointer', fontFamily: 'var(--mono)' }}
-                      onClick={() => setTimeRange(null)}
-                    >
-                      RESET
-                    </button>
-                  )}
-                </div>
-                <div className="ac-timeline-bars">
-                  {snapshot.timeline.map((b) => {
-                    const h = Math.max(5, Math.round((b.count / maxBucket) * 44));
-                    const inRange = !timeRange || (b.month >= timeRange.startMonth && b.month <= timeRange.endMonth);
-                    return (
-                      <div
-                        key={b.month}
-                        className="ac-timeline-col"
-                        title={`${b.month}: ${b.count} entries (click to filter)`}
-                        onClick={() => {
-                          if (timeRange && timeRange.startMonth === b.month && timeRange.endMonth === b.month) {
-                            setTimeRange(null);
-                          } else {
-                            setTimeRange({ startMonth: b.month, endMonth: b.month });
-                          }
-                        }}
-                      >
-                        <div
-                          className={`ac-timeline-bar ${timeRange ? (inRange ? 'active' : 'dimmed') : ''}`}
-                          style={{ height: h }}
-                        />
-                        <span className="ac-timeline-lbl">{b.label}</span>
-                      </div>
-                    );
-                  })}
-                </div>
+            {/* Borderless Hairline Mini Activity Timeline (exact .tg-time spec) */}
+            {denseBars.length > 0 && (
+              <div
+                className="ac-mini-timeline"
+                title={timeRange ? `${timeRange.startMonth} → ${timeRange.endMonth} (click to clear)` : 'Click any bar to filter by month'}
+              >
+                {denseBars.map((bar, i) => (
+                  <div
+                    key={i}
+                    className={`ac-time-bar ${timeRange ? (bar.inRange ? 'in-range' : 'out-range') : ''}`}
+                    style={{ height: `${bar.heightPct}%` }}
+                    onClick={() => {
+                      if (timeRange && timeRange.startMonth === bar.month && timeRange.endMonth === bar.month) {
+                        setTimeRange(null);
+                      } else {
+                        setTimeRange({ startMonth: bar.month, endMonth: bar.month });
+                      }
+                    }}
+                  />
+                ))}
+                {bracketStyle && <div className="ac-time-bracket" style={bracketStyle} />}
               </div>
             )}
           </>
@@ -565,7 +567,7 @@ export const App: React.FC = () => {
           />
         )}
 
-        {/* VIEW: ADD (BRING-IN HUB) */}
+        {/* VIEW: ADD */}
         {view === 'add' && (
           <AddView
             backendMode={backendMode}
@@ -672,18 +674,38 @@ export const App: React.FC = () => {
         />
       </main>
 
-      {/* RIGHT DOCK: YOUR AI */}
-      <TalkPanel open={talkOpen} onClose={() => setTalkOpen(false)} onSend={handleTalkSend} />
+      {/* ==================== RIGHT DOCK: YOUR AI (.tg-chat) ==================== */}
+      <TalkPanel open={talkOpen} messages={messages} busy={aiBusy} onSend={handleTalkSend} />
+
+      {/* ==================== FAR-RIGHT 34px VERTICAL STAGE RAIL (.side-tab) ==================== */}
+      <div className="ac-stage-rail" aria-label="Interactive workflow stages">
+        {STAGE_PRESETS.map((st) => (
+          <button
+            key={st.num}
+            className={`ac-stage-box ${activeStage === st.num ? 'active' : ''}`}
+            title={`${st.num} · ${st.title}`}
+            aria-current={activeStage === st.num ? 'step' : undefined}
+            onClick={() => void triggerStage(st.num)}
+          >
+            {st.num}
+          </button>
+        ))}
+        <button
+          className={`ac-stage-box accent-border ${talkOpen ? '' : 'active'}`}
+          style={{ marginTop: 8 }}
+          title={talkOpen ? 'Hide Your AI panel' : 'Open Your AI panel'}
+          onClick={() => setTalkOpen((v) => !v)}
+        >
+          {talkOpen ? '›' : '‹'}
+        </button>
+      </div>
 
       {/* GLOBAL COMMAND PALETTE (⌘K) */}
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         onOpenEntry={(id) => void handleOpenEntry(id)}
-        onAskTalk={(q) => {
-          setTalkOpen(true);
-          void handleTalkSend(q);
-        }}
+        onAskTalk={(q) => void handleTalkSend(q)}
         onRefresh={() => refreshData()}
       />
     </div>

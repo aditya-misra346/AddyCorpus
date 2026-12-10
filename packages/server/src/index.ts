@@ -26,6 +26,7 @@ const personalDbPath = path.join(dataDir, 'personal.db');
 
 const demoDb = new AddyCorpusDB(demoDbPath, path.join(dataDir, 'demo-vault'));
 demoDb.seedSampleCorpusIfEmpty();
+demoDb.recomputeAllSpatialCoordinates();
 const personalDb = new AddyCorpusDB(personalDbPath, path.join(dataDir, 'vault'));
 
 // Local bearer token for Chrome extension & MCP pairing (stored in ~/.addycorpus/local-token)

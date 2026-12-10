@@ -20,8 +20,8 @@
     "build:server": "npm --workspace=@addycorpus/server run build",
     "build:mcp": "npm --workspace=@addycorpus/mcp run build",
     "build:web": "npm --workspace=@addycorpus/web run build",
-    "start": "node packages/server/dist/index.js",
-    "mcp": "node packages/mcp/dist/index.js",
+    "start": "node --experimental-sqlite packages/server/dist/index.js",
+    "mcp": "node --experimental-sqlite packages/mcp/dist/index.js",
     "test": "node --experimental-sqlite --test tests/*.test.mjs",
     "verify": "node scripts/addycorpus-cli.mjs verify"
   },

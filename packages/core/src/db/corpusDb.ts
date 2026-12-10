@@ -122,6 +122,7 @@ export class AddyCorpusDB {
   readonly dbPath: string;
   readonly vaultPath: string;
   private db: DatabaseSync;
+  private hasFts5 = false;
   private unlockedPasscode: string | null = null;
   private pendingReviews = new Map<string, NoteReviewItem>();
   private lastUndoAction: {
@@ -305,16 +306,23 @@ export class AddyCorpusDB {
         created_at TEXT NOT NULL
       );
 
-      CREATE VIRTUAL TABLE IF NOT EXISTS entries_fts USING fts5(
-        entry_id UNINDEXED,
-        title,
-        content
-      );
-
       CREATE INDEX IF NOT EXISTS idx_entries_folder ON entries(folder_id);
       CREATE INDEX IF NOT EXISTS idx_entries_created ON entries(created_at);
       CREATE INDEX IF NOT EXISTS idx_versions_entry ON entry_versions(entry_id);
     `);
+
+    try {
+      this.db.exec(`
+        CREATE VIRTUAL TABLE IF NOT EXISTS entries_fts USING fts5(
+          entry_id UNINDEXED,
+          title,
+          content
+        );
+      `);
+      this.hasFts5 = true;
+    } catch {
+      this.hasFts5 = false;
+    }
 
     // Ensure default settings and default tag schema exist
     const countSchemas = this.db.prepare('SELECT COUNT(*) as c FROM tag_schemas').get() as { c: number };
@@ -803,7 +811,7 @@ export class AddyCorpusDB {
       )
       .run(verId, id, storedContent, speaker, editor, 'Initial sealed entry', createdAt, prevHash, entryHash);
 
-    if (!isPrivate) {
+    if (!isPrivate && this.hasFts5) {
       this.db
         .prepare('INSERT INTO entries_fts (entry_id, title, content) VALUES (?, ?, ?)')
         .run(id, redTitle.sanitized, redBody.sanitized);
@@ -886,11 +894,13 @@ export class AddyCorpusDB {
       )
       .run(newTitle, red.sanitized, now, nextVersion, editor, entryHash, encodeEmbedding(emb), entryId);
 
-    this.db.prepare('DELETE FROM entries_fts WHERE entry_id = ?').run(entryId);
-    if (!existing.isPrivate && !existing.isNotMine) {
-      this.db
-        .prepare('INSERT INTO entries_fts (entry_id, title, content) VALUES (?, ?, ?)')
-        .run(entryId, newTitle, red.sanitized);
+    if (this.hasFts5) {
+      this.db.prepare('DELETE FROM entries_fts WHERE entry_id = ?').run(entryId);
+      if (!existing.isPrivate && !existing.isNotMine) {
+        this.db
+          .prepare('INSERT INTO entries_fts (entry_id, title, content) VALUES (?, ?, ?)')
+          .run(entryId, newTitle, red.sanitized);
+      }
     }
 
     this.logAudit('seal', editor, `Sealed Version ${nextVersion} of "${newTitle}"`, {
@@ -922,8 +932,10 @@ export class AddyCorpusDB {
       this.db.prepare('UPDATE entries SET is_not_mine = 1 WHERE id = ?').run(target.entryId);
     }
 
-    const delFts = this.db.prepare('DELETE FROM entries_fts WHERE entry_id = ?');
-    for (const id of affectedIds) delFts.run(id);
+    if (this.hasFts5) {
+      const delFts = this.db.prepare('DELETE FROM entries_fts WHERE entry_id = ?');
+      for (const id of affectedIds) delFts.run(id);
+    }
 
     this.lastUndoAction = {
       id: `undo_${crypto.randomBytes(4).toString('hex')}`,
@@ -937,14 +949,16 @@ export class AddyCorpusDB {
 
   setEntryPrivate(entryId: string, isPrivate: boolean): Entry | null {
     this.db.prepare('UPDATE entries SET is_private = ? WHERE id = ?').run(isPrivate ? 1 : 0, entryId);
-    if (isPrivate) {
-      this.db.prepare('DELETE FROM entries_fts WHERE entry_id = ?').run(entryId);
-    } else {
-      const e = this.getEntryById(entryId, { includePrivate: true });
-      if (e && !e.isNotMine) {
-        this.db
-          .prepare('INSERT INTO entries_fts (entry_id, title, content) VALUES (?, ?, ?)')
-          .run(e.id, e.title, e.content);
+    if (this.hasFts5) {
+      if (isPrivate) {
+        this.db.prepare('DELETE FROM entries_fts WHERE entry_id = ?').run(entryId);
+      } else {
+        const e = this.getEntryById(entryId, { includePrivate: true });
+        if (e && !e.isNotMine) {
+          this.db
+            .prepare('INSERT INTO entries_fts (entry_id, title, content) VALUES (?, ?, ?)')
+            .run(e.id, e.title, e.content);
+        }
       }
     }
     return this.getEntryById(entryId, { includePrivate: true });
@@ -1142,10 +1156,10 @@ export class AddyCorpusDB {
       });
     }
 
-    // 1. FTS5 BM25 keyword scores
+    // 1. FTS5 BM25 keyword scores (when SQLite FTS5 module is compiled in)
     const ftsScores = new Map<string, number>();
     const safeTokens = tokenize(trimmed).slice(0, 8);
-    if (safeTokens.length > 0) {
+    if (this.hasFts5 && safeTokens.length > 0) {
       const matchExpr = safeTokens.map((t) => `${t}*`).join(' OR ');
       try {
         const ftsRows = this.db
@@ -1158,11 +1172,10 @@ export class AddyCorpusDB {
           )
           .all(matchExpr) as Array<{ entry_id: string; rank: number }>;
         for (const r of ftsRows) {
-          // bm25 returns negative numbers (closer to -inf = better)
           ftsScores.set(r.entry_id, 1 / (1 + Math.exp(r.rank * 0.35)));
         }
       } catch {
-        // Fallback smoothly to vector-only if FTS syntax is unusual
+        // Fallback smoothly to lexical+vector scoring
       }
     }
 
@@ -1198,10 +1211,18 @@ export class AddyCorpusDB {
     for (const r of rows) {
       const emb = decodeEmbedding(r.embedding as Uint8Array | null);
       const vecSim = Math.max(0, cosineSimilarity(qVec, emb));
-      const fts = ftsScores.get(String(r.id)) ?? 0;
+      let lexical = ftsScores.get(String(r.id)) ?? 0;
+      if (!this.hasFts5 && safeTokens.length > 0) {
+        const hay = `${String(r.title)} ${String(r.content)}`.toLowerCase();
+        let hits = 0;
+        for (const tok of safeTokens) {
+          if (hay.includes(tok)) hits++;
+        }
+        lexical = hits / safeTokens.length;
+      }
       const titleBoost = String(r.title).toLowerCase().includes(lowerQ) ? 0.35 : 0;
-      const combined = vecSim * 0.55 + fts * 0.45 + titleBoost;
-      if (combined > 0.08) {
+      const combined = vecSim * 0.55 + lexical * 0.45 + titleBoost;
+      if (combined > 0.12) {
         const hydrated = this.hydrateEntryRow(r, includePriv);
         hydrated.score = Math.round(combined * 1000) / 1000;
         scored.push(hydrated);
@@ -1975,17 +1996,23 @@ export class AddyCorpusDB {
       .filter((l) => l.length >= 16);
 
     const claims: ResumeClaimResult[] = rawLines.slice(0, 20).map((claim) => {
+      const claimTokens = tokenize(claim);
       const matches = this.searchEntries(claim, { limit: 4, includePrivate: false });
       const topScore = matches[0]?.score ?? 0;
-      let status: ResumeClaimResult['status'] = 'unverified';
-      if (topScore >= 0.34 && matches.length >= 2) status = 'verified';
-      else if (topScore >= 0.2) status = 'partial';
+      const topHay = matches[0] ? `${matches[0].title} ${matches[0].content}`.toLowerCase() : '';
+      const matchedTokenCount = claimTokens.filter((t) => topHay.includes(t)).length;
+      const lexicalOverlap = claimTokens.length > 0 ? matchedTokenCount / claimTokens.length : 0;
 
+      let status: ResumeClaimResult['status'] = 'unverified';
+      if (topScore >= 0.36 && lexicalOverlap >= 0.35 && matches.length >= 2) status = 'verified';
+      else if (topScore >= 0.24 && lexicalOverlap >= 0.25) status = 'partial';
+
+      const displayCitations = status === 'unverified' ? [] : matches.slice(0, 3);
       return {
         claim,
         status,
-        confidence: Math.min(99, Math.round(topScore * 140)),
-        citations: matches.slice(0, 3).map((m) => ({
+        confidence: status === 'unverified' ? Math.min(18, Math.round(lexicalOverlap * 100)) : Math.min(99, Math.round((topScore * 0.6 + lexicalOverlap * 0.4) * 130)),
+        citations: displayCitations.map((m) => ({
           entryId: m.id,
           title: m.title,
           date: m.createdAt.slice(0, 10),
@@ -2116,11 +2143,13 @@ export class AddyCorpusDB {
       const upd = this.db.prepare('UPDATE entries SET is_not_mine = 0 WHERE id = ?');
       for (const id of ids) {
         upd.run(id);
-        const e = this.getEntryById(id, { includePrivate: true });
-        if (e && !e.isPrivate) {
-          this.db
-            .prepare('INSERT INTO entries_fts (entry_id, title, content) VALUES (?, ?, ?)')
-            .run(e.id, e.title, e.content);
+        if (this.hasFts5) {
+          const e = this.getEntryById(id, { includePrivate: true });
+          if (e && !e.isPrivate) {
+            this.db
+              .prepare('INSERT INTO entries_fts (entry_id, title, content) VALUES (?, ?, ?)')
+              .run(e.id, e.title, e.content);
+          }
         }
       }
       if (action.payload.folderId) {

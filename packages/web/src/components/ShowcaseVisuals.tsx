@@ -85,22 +85,29 @@ export const MiniAnatomicalBrainCanvas: React.FC<MiniAnatomicalBrainCanvasProps>
       if (!edgeBoost && rand() > 0.58) continue;
 
       let region: BrainDot['region'];
+      const jx = (rand() - 0.5) * 0.14;
+      const jy = (rand() - 0.5) * 0.12;
+      const thesisDist =
+        Math.pow((nx - 0.44 + jx) / 0.31, 2) + Math.pow((ny - 0.03 + jy) / 0.34, 2);
+      const harbourDist =
+        Math.pow((nx - 0.04 + jx) / 0.38, 2) + Math.pow((ny + 0.28 + jy) / 0.24, 2);
+      const sourdoughDist =
+        Math.pow((nx + 0.44 + jx) / 0.30, 2) + Math.pow((ny + 0.04 + jy) / 0.30, 2);
+
       if (inCereb) {
         region = 'reading'; // Cerebellum magenta-pink cluster
-      } else if (nx > 0.25 && ny > -0.22) {
-        region = 'thesis'; // Frontal lobe violet cluster
-      } else if (nx > -0.18 && ny < -0.16) {
+      } else if (thesisDist < 1.0) {
+        region = 'thesis'; // Organic frontal lobe violet cluster (no straight cuts!)
+      } else if (harbourDist < 1.0) {
         region = 'harbour'; // Dorsal parietal cyan cluster
-      } else if (nx > 0.14 && ny < -0.1) {
-        region = 'tide'; // Superior frontal blue cluster
-      } else if (nx < -0.25 && ny < 0.06) {
+      } else if (sourdoughDist < 1.0) {
         region = 'sourdough'; // Occipital amber cluster
-      } else if (nx < -0.06 && ny >= 0.02 && ny < 0.2) {
+      } else if (nx < -0.04 && ny >= 0.02 && ny < 0.24) {
         region = 'violin'; // Posterior temporal gold cluster
-      } else if (nx >= -0.06 && nx <= 0.28 && ny >= 0.08) {
+      } else if (nx >= -0.06 && nx <= 0.32 && ny >= 0.10) {
         region = 'running'; // Inferior temporal green cluster
       } else {
-        region = rand() > 0.42 ? 'fantasy' : 'tide'; // Isolated red cluster pocket
+        region = rand() > 0.45 ? 'fantasy' : 'tide';
       }
 
       pts.push({

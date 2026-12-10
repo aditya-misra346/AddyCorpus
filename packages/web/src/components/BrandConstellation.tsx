@@ -157,13 +157,15 @@ export const BrandConstellation: React.FC<BrandConstellationProps> = ({ settled,
     <a
       href="#sc-hero"
       aria-label="AddyCorpus — Back to top"
-      className={`ac-brand-constellation ${settled || hovered ? 'assembled' : ''}`}
+      className={`ac-brand-constellation ${settled ? 'settled' : ''} ${hovered ? 'hovered' : ''}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onClick={onClick}
     >
-      <canvas ref={canvasRef} className="ac-brand-canvas" />
-      <span className="ac-brand-sr">AddyCorpus</span>
+      <canvas ref={canvasRef} className="ac-brand-canvas" aria-hidden="true" />
+      <span className="ac-brand-vector">
+        <b>Addy</b>Corpus
+      </span>
     </a>
   );
 };

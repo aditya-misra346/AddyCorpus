@@ -1135,32 +1135,62 @@ body,
   height: 36px;
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: rgba(0, 0, 0, 0.58);
+  color: var(--ink);
   text-decoration: none;
   overflow: hidden;
-  transition: border-color 0.25s ease, background 0.25s ease;
+  transition: border-color 0.28s ease, background 0.28s ease;
 }
 
-.ac-brand-constellation:hover,
-.ac-brand-constellation.assembled {
-  border-color: rgba(255, 255, 255, 0.58);
-  background: rgba(0, 0, 0, 0.82);
+.ac-brand-constellation.hovered {
+  border-color: rgba(255, 255, 255, 0.62);
+  background: rgba(0, 0, 0, 0.86);
+}
+
+.ac-brand-constellation.settled {
+  border-color: transparent;
+  background: transparent;
+  justify-content: flex-start;
 }
 
 .ac-brand-canvas {
   width: 132px;
   height: 36px;
   display: block;
+  transition: opacity 0.26s ease;
 }
 
-.ac-brand-sr {
+.ac-brand-constellation.hovered .ac-brand-canvas,
+.ac-brand-constellation.settled .ac-brand-canvas {
+  opacity: 0;
+}
+
+.ac-brand-vector {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  border: 0;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: -0.03em;
+  font-weight: 400;
+  color: var(--ink);
+  opacity: 0;
+  transition: opacity 0.26s ease;
+}
+
+.ac-brand-vector b {
+  font-weight: 700;
+}
+
+.ac-brand-constellation.hovered .ac-brand-vector {
+  opacity: 1;
+}
+
+.ac-brand-constellation.settled .ac-brand-vector {
+  opacity: 1;
+  justify-content: flex-start;
+  font-size: 20px;
 }
 
 .ac-section-head-row {

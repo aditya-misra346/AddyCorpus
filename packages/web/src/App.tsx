@@ -425,8 +425,18 @@ export const App: React.FC = () => {
         </nav>
 
         <div className="ac-sidebar-footer">
-          {aiBusy && <span className="ac-status-dot" />}
-          <span>{aiStatus}</span>
+          <div className="ac-sidebar-status">
+            {aiBusy && <span className="ac-status-dot" />}
+            <span>{aiStatus}</span>
+          </div>
+          <a
+            href="https://github.com/aditya-misra346"
+            target="_blank"
+            rel="noreferrer"
+            className="ac-sidebar-credit"
+          >
+            Made by <span>Aditya Misra</span>
+          </a>
         </div>
       </aside>
 

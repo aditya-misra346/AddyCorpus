@@ -240,8 +240,8 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
   onLaunchApp,
 }) => {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const progressRef = useRef<HTMLDivElement | null>(null);
   const [scrollP, setScrollP] = useState(0);
-  const [pageProgress, setPageProgress] = useState(0);
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
   const [slideIdx, setSlideIdx] = useState(0);
   const [heroWords, setHeroWords] = useState(true);
@@ -252,21 +252,39 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
   const [expandedQ, setExpandedQ] = useState<Record<number, boolean>>({});
   const [copiedCmd, setCopiedCmd] = useState(false);
 
-  // Scroll tracking for hero choreography, sticky nav glass, and top spectrum progress hairline
+  // Zero-rerender GPU scroll-progress bar + hero-bounded scrollP tracking
   useEffect(() => {
     const el = scrollerRef.current;
     if (!el) return;
     let raf = 0;
+    let lastScrollP = -1;
+    let lastSettled = false;
+
     const onScroll = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const vh = Math.max(1, el.clientHeight);
         const maxScroll = Math.max(1, el.scrollHeight - vh);
-        setScrollP(Math.max(0, Math.min(1, el.scrollTop / (vh * 1.35))));
-        setPageProgress(Math.max(0, Math.min(1, el.scrollTop / maxScroll)));
-        setScrolledPastHero(el.scrollTop > vh * 0.72);
+        const progress = Math.max(0, Math.min(1, el.scrollTop / maxScroll));
+
+        if (progressRef.current) {
+          progressRef.current.style.transform = `scaleX(${progress})`;
+        }
+
+        const nextScrollP = Math.max(0, Math.min(1, el.scrollTop / (vh * 1.35)));
+        if (Math.abs(nextScrollP - lastScrollP) > 0.002) {
+          lastScrollP = nextScrollP;
+          setScrollP(nextScrollP);
+        }
+
+        const nextSettled = el.scrollTop > vh * 0.72;
+        if (nextSettled !== lastSettled) {
+          lastSettled = nextSettled;
+          setScrolledPastHero(nextSettled);
+        }
       });
     };
+    onScroll();
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       el.removeEventListener('scroll', onScroll);
@@ -339,8 +357,8 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
 
   return (
     <div ref={scrollerRef} className="ac-showcase-scroll">
-      {/* 1px TOP SPECTRUM SCROLL PROGRESS HAIRLINE */}
-      <div className="ac-scroll-progress" style={{ transform: `scaleX(${pageProgress})` }} />
+      {/* 1.5px GPU-COMPOSITED TOP SPECTRUM SCROLL PROGRESS HAIRLINE */}
+      <div ref={progressRef} className="ac-scroll-progress" style={{ transform: 'scaleX(0)' }} aria-hidden="true" />
 
       {/* FIXED MINDCORPUS TOP NAV WITH INTERACTIVE PARTICLE CONSTELLATION WORDMARK */}
       <header className={`ac-showcase-nav ${scrolledPastHero ? 'scrolled' : ''}`}>
@@ -1020,7 +1038,18 @@ ${activeTool.call}`}
           <div className="ac-showcase-brand">
             <b>Addy</b>Corpus
           </div>
-          <div style={{ display: 'flex', gap: 24, alignItems: 'center', fontSize: 13 }}>
+          <div className="ac-credit-bar">
+            <span>MADE BY </span>
+            <a
+              href="https://github.com/aditya-misra346"
+              target="_blank"
+              rel="noreferrer"
+              className="ac-credit-name"
+            >
+              ADITYA MISRA
+            </a>
+          </div>
+          <div className="ac-ed-footer-links">
             <button className="ac-ai-banner-undo" style={{ textDecoration: 'none', fontWeight: 400 }} onClick={() => onLaunchApp()}>
               Open Workspace
             </button>

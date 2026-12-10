@@ -231,6 +231,12 @@ body,
 .ac-sidebar-footer {
   border-top: 1px solid var(--hair);
   padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ac-sidebar-status {
   font-family: var(--sans);
   font-size: 10.5px;
   letter-spacing: 0.09em;
@@ -239,6 +245,26 @@ body,
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.ac-sidebar-credit {
+  font-family: var(--sans);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--subtle);
+  text-decoration: none;
+}
+
+.ac-sidebar-credit span {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.ac-sidebar-credit:hover span {
+  background: var(--spectrum);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .ac-status-dot {
@@ -1003,6 +1029,7 @@ body,
   height: 1.5px;
   background: var(--spectrum);
   transform-origin: 0 50%;
+  will-change: transform;
   z-index: 70;
   pointer-events: none;
 }
@@ -1899,9 +1926,40 @@ body,
   max-width: 1240px;
   margin: 0 auto;
   padding: 40px clamp(20px, 4vw, 56px) 56px;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
+  gap: 20px;
+}
+
+.ac-credit-bar {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+}
+
+.ac-credit-name {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ac-credit-name:hover {
+  background: var(--spectrum);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ac-ed-footer-links {
+  display: flex;
+  justify-content: flex-end;
+  gap: 24px;
+  align-items: center;
+  font-size: 13px;
 }
 
 @media (max-width: 900px) {
@@ -1909,6 +1967,16 @@ body,
   .ac-ed-feature-row {
     grid-template-columns: 1fr;
     gap: 28px;
+  }
+  .ac-ed-footer {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+  .ac-credit-bar {
+    text-align: left;
+  }
+  .ac-ed-footer-links {
+    justify-content: flex-start;
   }
   .ac-showcase-link {
     display: none;

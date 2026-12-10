@@ -82,6 +82,16 @@ export const App: React.FC = () => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
+  useEffect(() => {
+    const onHashChange = () => {
+      const h = window.location.hash;
+      if (h === '#app') setSurface('workspace');
+      else if (h === '#home' || h.startsWith('#sc-') || h === '') setSurface('showcase');
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
   const refreshData = useCallback(
     async (spaceOverride?: string | null) => {
       const sp = spaceOverride !== undefined ? spaceOverride : activeSpaceId;

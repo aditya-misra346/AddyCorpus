@@ -267,7 +267,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
     return () => clearInterval(id);
   }, [autoPlay]);
 
-  // GPU-only IntersectionObserver scroll reveals
+  // GPU-only IntersectionObserver scroll reveals + initial hash target support
   useEffect(() => {
     const root = scrollerRef.current;
     if (!root) return;
@@ -281,11 +281,32 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
           }
         }
       },
-      { root, threshold: 0.12 }
+      { root, threshold: 0.08 }
     );
     nodes.forEach((n) => io.observe(n));
+
+    const hash = window.location.hash.replace('#', '');
+    if (hash && hash.startsWith('sc-')) {
+      const target = document.getElementById(hash);
+      if (target) {
+        target.classList.add('in-view');
+        const top = target.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop - 68;
+        root.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+      }
+    }
     return () => io.disconnect();
   }, []);
+
+  const scrollToSection = (id: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    const root = scrollerRef.current;
+    const target = document.getElementById(id);
+    if (!root || !target) return;
+    target.classList.add('in-view');
+    const top = target.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop - 68;
+    root.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    window.history.replaceState(null, '', `#${id}`);
+  };
 
   const slide = LOEWI_SLIDES[slideIdx];
   const activeDemo = LIVE_DEMO_STAGES.find((s) => s.num === previewStage) ?? LIVE_DEMO_STAGES[0];
@@ -319,11 +340,11 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
         </a>
 
         <div className="ac-showcase-links">
-          <a href="#sc-pillars" className="ac-showcase-link">Features</a>
-          <a href="#sc-talk" className="ac-showcase-link">Talk to it</a>
-          <a href="#sc-features" className="ac-showcase-link">Architecture</a>
-          <a href="#sc-questions" className="ac-showcase-link">Questions</a>
-          <a href="#sc-local" className="ac-showcase-link">Local</a>
+          <a href="#sc-pillars" className="ac-showcase-link" onClick={scrollToSection('sc-pillars')}>Features</a>
+          <a href="#sc-talk" className="ac-showcase-link" onClick={scrollToSection('sc-talk')}>Talk to it</a>
+          <a href="#sc-features" className="ac-showcase-link" onClick={scrollToSection('sc-features')}>Architecture</a>
+          <a href="#sc-questions" className="ac-showcase-link" onClick={scrollToSection('sc-questions')}>Questions</a>
+          <a href="#sc-local" className="ac-showcase-link" onClick={scrollToSection('sc-local')}>Local</a>
           <button className="ac-showcase-outline-btn" onClick={() => onLaunchApp()}>
             Open App
           </button>
@@ -331,7 +352,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
       </header>
 
       {/* FULL-BLEED 100SVH STICKY 24,000-STAR RADIANT CONNECTOME HERO (MindsightBrain UNTOUCHED) */}
-      <section className="ac-hero-track">
+      <section id="sc-hero" className="ac-hero-track">
         <div className="ac-hero-sticky">
           <div className="ac-hero-canvas">
             <MindsightBrain
@@ -458,80 +479,114 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
               {/* STAGE 2: REAL DOT-MATRIX TABLE */}
               {previewStage === 2 ? (
                 <div className="ac-mini-table-wrap">
-                  <div className="ac-mono-label" style={{ marginBottom: 14, color: 'var(--ink)' }}>
-                    TABLE · PROJECTS BY MONTH
-                  </div>
-                  <div className="ac-mini-table-grid">
-                    <div />
-                    {DOT_MATRIX_MONTHS.map((m) => (
-                      <div key={m} className="ac-mono-label" style={{ fontSize: 9, textAlign: 'center' }}>{m}</div>
-                    ))}
-                    {SPECTRUM_FOLDERS.map((f, rIdx) => (
-                      <React.Fragment key={f.name}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, paddingRight: 8, whiteSpace: 'nowrap' }}>
-                          <span className="ac-folder-dot" style={{ width: 6, height: 6, background: f.color }} />
-                          <span>{f.name}</span>
-                        </div>
-                        {DOT_MATRIX_DATA[rIdx].map((val, cIdx) => (
-                          <div key={cIdx} style={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, justifyContent: 'center', alignItems: 'center', padding: '4px 0' }}>
-                            {Array.from({ length: Math.min(val, 6) }).map((_, di) => (
-                              <span key={di} style={{ width: 3.5, height: 3.5, borderRadius: '50%', background: f.color }} />
-                            ))}
+                  <div>
+                    <div className="ac-mono-label" style={{ marginBottom: 14, color: 'var(--ink)' }}>
+                      TABLE · PROJECTS BY MONTH
+                    </div>
+                    <div className="ac-mini-table-grid">
+                      <div />
+                      {DOT_MATRIX_MONTHS.map((m) => (
+                        <div key={m} className="ac-mono-label" style={{ fontSize: 9, textAlign: 'center' }}>{m}</div>
+                      ))}
+                      {SPECTRUM_FOLDERS.map((f, rIdx) => (
+                        <React.Fragment key={f.name}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, paddingRight: 8, whiteSpace: 'nowrap' }}>
+                            <span className="ac-folder-dot" style={{ width: 6, height: 6, background: f.color }} />
+                            <span>{f.name}</span>
                           </div>
-                        ))}
-                      </React.Fragment>
-                    ))}
+                          {DOT_MATRIX_DATA[rIdx].map((val, cIdx) => (
+                            <div key={cIdx} style={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, justifyContent: 'center', alignItems: 'center', padding: '4px 0' }}>
+                              {Array.from({ length: Math.min(val, 6) }).map((_, di) => (
+                                <span key={di} style={{ width: 3.5, height: 3.5, borderRadius: '50%', background: f.color }} />
+                              ))}
+                            </div>
+                          ))}
+                        </React.Fragment>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="ac-mini-table-foot">
+                    <span>242 ENTRIES · 8 FOLDERS · 12 MONTHS</span>
+                    <span>DOT MATRIX · 1 OF 6 FORMS</span>
                   </div>
                 </div>
               ) : previewStage === 3 ? (
-                /* STAGE 3: REAL APPEND-ONLY ENTRY DIFF DRAWER */
-                <div className="ac-mini-drawer-card">
-                  <div className="ac-mono-label" style={{ marginBottom: 6 }}>AN ENTRY</div>
-                  <div style={{ fontFamily: 'var(--display)', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>
-                    Harbour sensor budget
+                /* STAGE 3: REAL APPEND-ONLY ENTRY DIFF DRAWER OVER DIMMED BRAIN */
+                <div className="ac-mini-drawer-scene">
+                  <div className="ac-mini-drawer-bg" aria-hidden="true">
+                    <svg viewBox="0 0 460 230" className="ac-mini-brain-svg">
+                      {Array.from({ length: 160 }).map((_, idx) => {
+                        const a = (idx * 2.39996) % (Math.PI * 2);
+                        const r = Math.sqrt((idx + 0.5) / 160);
+                        const cx = 148 + Math.cos(a) * r * 124;
+                        const cy = 112 + Math.sin(a) * r * 72;
+                        const col = idx % 5 === 0 ? '#2EE6D6' : idx % 3 === 0 ? '#4DA3FF' : '#9B7BFF';
+                        return <circle key={idx} cx={cx} cy={cy} r={idx % 5 === 0 ? 2.2 : 1.4} fill={col} opacity={idx % 5 === 0 ? 0.9 : 0.42} />;
+                      })}
+                    </svg>
                   </div>
-                  <div className="ac-mono-label" style={{ fontSize: 10, marginTop: 4, marginBottom: 16 }}>
-                    NOTE · 14 APRIL 2026 · YOUR WORDS
-                  </div>
-                  <div style={{ fontSize: 14, lineHeight: 1.65, padding: '14px 0', borderTop: '1px solid var(--faint)', borderBottom: '1px solid var(--faint)' }}>
-                    Hardware quote for the harbour sensor waterproof enclosure, LoRa SX1262 transceiver, and solar MPPT bracket came in at{' '}
-                    <span className="ac-diff-del">4,000</span>{' '}
-                    <span className="ac-diff-ins">400</span> pounds for phase one fabrication.
-                  </div>
-                  <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div className="ac-mono-label" style={{ fontSize: 9.5 }}>HISTORY · APPEND-ONLY SHA-256</div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '7px 10px', border: '1px solid var(--ink)' }}>
-                      <span><strong>Version 2</strong>, by an agent</span>
-                      <span className="ac-mono-label" style={{ fontSize: 10 }}>TODAY</span>
+                  <div className="ac-mini-drawer-card">
+                    <div className="ac-mono-label" style={{ marginBottom: 6 }}>AN ENTRY</div>
+                    <div style={{ fontFamily: 'var(--display)', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>
+                      Harbour sensor budget
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '7px 10px', border: '1px solid var(--faint)', color: 'var(--muted)' }}>
-                      <span>Version 1, your words</span>
-                      <span className="ac-mono-label" style={{ fontSize: 10 }}>14 APR 2026</span>
+                    <div className="ac-mono-label" style={{ fontSize: 10, marginTop: 4, marginBottom: 16 }}>
+                      NOTE · 14 APRIL 2026 · YOUR WORDS
+                    </div>
+                    <div style={{ fontSize: 14, lineHeight: 1.65, padding: '14px 0', borderTop: '1px solid var(--faint)', borderBottom: '1px solid var(--faint)' }}>
+                      Hardware quote for the harbour sensor waterproof enclosure, LoRa SX1262 transceiver, and solar MPPT bracket came in at{' '}
+                      <span className="ac-diff-del">4,000</span>{' '}
+                      <span className="ac-diff-ins">400</span> pounds for phase one fabrication.
+                    </div>
+                    <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div className="ac-mono-label" style={{ fontSize: 9.5 }}>HISTORY · APPEND-ONLY SHA-256</div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '7px 10px', border: '1px solid var(--ink)' }}>
+                        <span><strong>Version 2</strong>, by an agent</span>
+                        <span className="ac-mono-label" style={{ fontSize: 10 }}>TODAY</span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '7px 10px', border: '1px solid var(--faint)', color: 'var(--muted)' }}>
+                        <span>Version 1, your words</span>
+                        <span className="ac-mono-label" style={{ fontSize: 10 }}>14 APR 2026</span>
+                      </div>
                     </div>
                   </div>
                 </div>
               ) : previewStage === 6 ? (
-                /* STAGE 6: REAL LIVING NOTE REVIEW DRAWER */
-                <div className="ac-mini-drawer-card">
-                  <div className="ac-mono-label" style={{ marginBottom: 4 }}>REVIEW · 12 NOTES REVIEWED</div>
-                  <div style={{ fontFamily: 'var(--display)', fontSize: 19, fontWeight: 700, marginBottom: 14 }}>
-                    10 updated · 2 still hold
+                /* STAGE 6: REAL LIVING NOTE REVIEW DRAWER OVER DIMMED BRAIN */
+                <div className="ac-mini-drawer-scene">
+                  <div className="ac-mini-drawer-bg" aria-hidden="true">
+                    <svg viewBox="0 0 460 230" className="ac-mini-brain-svg">
+                      {Array.from({ length: 160 }).map((_, idx) => {
+                        const a = (idx * 2.39996) % (Math.PI * 2);
+                        const r = Math.sqrt((idx + 0.5) / 160);
+                        const cx = 148 + Math.cos(a) * r * 124;
+                        const cy = 112 + Math.sin(a) * r * 72;
+                        const col = idx % 4 === 0 ? '#7CFF6B' : idx % 3 === 0 ? '#4DA3FF' : '#9B7BFF';
+                        return <circle key={idx} cx={cx} cy={cy} r={idx % 4 === 0 ? 2.1 : 1.4} fill={col} opacity={0.55} />;
+                      })}
+                    </svg>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {REVIEW_PREVIEW_ROWS.map((row) => (
-                      <div
-                        key={row.title}
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 0', borderTop: '1px solid var(--faint)', fontSize: 12.5 }}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                          <span className="ac-folder-dot" style={{ width: 7, height: 7, background: row.color }} />
-                          <span>{row.title}</span>
-                        </span>
-                        <span className={`ac-pill ${row.status === 'Updated' ? 'blue' : 'green'}`}>
-                          {row.status}
-                        </span>
-                      </div>
-                    ))}
+                  <div className="ac-mini-drawer-card">
+                    <div className="ac-mono-label" style={{ marginBottom: 4 }}>REVIEW · 12 NOTES REVIEWED</div>
+                    <div style={{ fontFamily: 'var(--display)', fontSize: 19, fontWeight: 700, marginBottom: 14 }}>
+                      10 updated · 2 still hold
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {REVIEW_PREVIEW_ROWS.map((row) => (
+                        <div
+                          key={row.title}
+                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '7px 0', borderTop: '1px solid var(--faint)', fontSize: 12.5 }}
+                        >
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                            <span className="ac-folder-dot" style={{ width: 7, height: 7, flexShrink: 0, background: row.color }} />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.title}</span>
+                          </span>
+                          <span className={`ac-pill ${row.status === 'Updated' ? 'blue' : 'green'}`}>
+                            {row.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               ) : (

@@ -179,6 +179,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
   onLaunchApp,
 }) => {
   const storyTrackRef = useRef<HTMLDivElement | null>(null);
+  const progressRef = useRef<HTMLDivElement | null>(null);
   const [scrollP, setScrollP] = useState(0);
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
   const [heroWords, setHeroWords] = useState(true);
@@ -187,22 +188,45 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
   const [autoPlay, setAutoPlay] = useState(false);
   const [copiedCmd, setCopiedCmd] = useState(false);
 
-  // Native window scroll tracking (zero trapped 100vh scroller!)
+  // Zero-rerender GPU scroll-progress bar + hero-bounded scrollP tracking
   useEffect(() => {
     let raf = 0;
+    let lastHeroP = -1;
+    let lastSettled = false;
+
     const onScroll = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const vh = Math.max(1, window.innerHeight);
         const y = window.scrollY;
-        setScrollP(Math.max(0, Math.min(1, y / (vh * 1.45))));
-        setScrolledPastHero(y > vh * 0.72);
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+        const progress = Math.max(0, Math.min(1, y / maxScroll));
+
+        if (progressRef.current) {
+          progressRef.current.style.transform = `scaleX(${progress})`;
+        }
+
+        // Only update hero WebGL scrollP while hero is in view (0 React re-renders below fold)
+        const nextHeroP = y <= vh * 1.05 ? Math.max(0, Math.min(1, y / vh)) : 1;
+        if (Math.abs(nextHeroP - lastHeroP) > 0.002) {
+          lastHeroP = nextHeroP;
+          setScrollP(nextHeroP);
+        }
+
+        const nextSettled = y > vh * 0.55;
+        if (nextSettled !== lastSettled) {
+          lastSettled = nextSettled;
+          setScrolledPastHero(nextSettled);
+        }
       });
     };
+
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
       cancelAnimationFrame(raf);
     };
   }, []);
@@ -264,6 +288,9 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
 
   return (
     <div className="mc-page">
+      {/* 2px GPU-COMPOSITED TOP SPECTRUM SCROLL PROGRESS BAR */}
+      <div ref={progressRef} className="mc-scroll-progress" aria-hidden="true" />
+
       {/* FIXED MINDCORPUS TOP NAV — pure mix-blend-mode: difference, zero glass blur, zero light mode */}
       <header className="mc-nav">
         <BrandConstellation
@@ -848,7 +875,17 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
           <button type="button" className="mc-footer-sq" onClick={() => onLaunchApp(6)} title="Review stage">3</button>
         </div>
         <div className="mc-footer-mid">
-          100% LOCAL-FIRST · ZERO CLOUD · APPEND-ONLY SHA-256
+          <span>MADE BY </span>
+          <a
+            href="https://github.com/aditya-misra346"
+            target="_blank"
+            rel="noreferrer"
+            className="mc-credit-name"
+          >
+            ADITYA MISRA
+          </a>
+          <span className="mc-footer-sep">·</span>
+          <span>100% LOCAL-FIRST · ZERO CLOUD</span>
         </div>
         <div className="mc-footer-right">
           <a

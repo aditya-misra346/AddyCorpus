@@ -23,6 +23,21 @@ html[data-surface='showcase'] #root {
   font-family: var(--mc-sans);
 }
 
+/* 2px GPU-composited top spectrum scroll progress bar */
+.mc-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--mc-spec);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  will-change: transform;
+  z-index: 80;
+  pointer-events: none;
+}
+
 /* Pure Inter uppercase editorial labels (MindCorpus style — no coder monospace spam) */
 .mc-label {
   font-family: var(--mc-ui);
@@ -159,16 +174,15 @@ html[data-surface='showcase'] #root {
   font-size: 22px;
 }
 
-/* ==================== STICKY 24,000-STAR HERO TRACK ==================== */
+/* ==================== FULL-BLEED 24,000-STAR HERO (ZERO DEAD SPACE BELOW) ==================== */
 .mc-hero-track {
   position: relative;
-  height: 215svh;
+  height: 100svh;
   background: #000000;
 }
 
 .mc-hero-sticky {
-  position: sticky;
-  top: 0;
+  position: relative;
   width: 100%;
   height: 100svh;
   overflow: hidden;
@@ -285,13 +299,13 @@ html[data-surface='showcase'] #root {
 }
 
 .mc-sec {
-  padding-top: clamp(72px, 9.5vh, 112px);
-  padding-bottom: clamp(72px, 9.5vh, 112px);
-  scroll-margin-top: 76px;
+  padding-top: clamp(56px, 7vh, 84px);
+  padding-bottom: clamp(56px, 7vh, 84px);
+  scroll-margin-top: 72px;
 }
 
 .mc-sec-first {
-  padding-top: clamp(88px, 11vh, 136px);
+  padding-top: clamp(44px, 5.5vh, 64px);
 }
 
 .mc-rule-top {
@@ -1053,6 +1067,29 @@ html[data-surface='showcase'] #root {
 
 .mc-footer-mid {
   text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mc-footer-sep {
+  opacity: 0.4;
+}
+
+.mc-credit-name {
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.16s ease;
+}
+
+.mc-credit-name:hover {
+  background: var(--mc-spec);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .mc-footer-right {

@@ -1,0 +1,34 @@
+{
+  "name": "addycorpus",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AddyCorpus — 100% local-first on-device second brain with 3D Mindsight knowledge graph, append-only cryptographic sealing, multi-source ingestion, and live MCP window control.",
+  "workspaces": [
+    "packages/core",
+    "packages/server",
+    "packages/mcp",
+    "packages/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n daemon,web -c cyan,magenta \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:server": "npm --workspace=@addycorpus/server run dev",
+    "dev:web": "npm --workspace=@addycorpus/web run dev",
+    "dev:mcp": "npm --workspace=@addycorpus/mcp run dev",
+    "build": "npm run build:core && npm run build:server && npm run build:mcp && npm run build:web",
+    "build:core": "npm --workspace=@addycorpus/core run build",
+    "build:server": "npm --workspace=@addycorpus/server run build",
+    "build:mcp": "npm --workspace=@addycorpus/mcp run build",
+    "build:web": "npm --workspace=@addycorpus/web run build",
+    "start": "node packages/server/dist/index.js",
+    "mcp": "node packages/mcp/dist/index.js",
+    "test": "node --experimental-sqlite --test tests/*.test.mjs",
+    "verify": "node scripts/addycorpus-cli.mjs verify"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "concurrently": "^9.1.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

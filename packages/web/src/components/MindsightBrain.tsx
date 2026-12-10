@@ -53,20 +53,20 @@ const VERTEX_SHADER = `
 
     // Subtle organic neural spark on occasional nodes
     float spark = pow(max(0.0, sin(uTime * 1.3 + aPhase * 3.7)), 14.0) * 0.45;
-    float hiScale = aHighlight > 0.5 ? (1.42 + 0.18 * sin(uTime * 3.6 + aPhase)) : (1.0 + spark * 0.35);
+    float hiScale = aHighlight > 1.5 ? 1.85 : (aHighlight > 0.5 ? 1.55 : (1.0 + spark * 0.3));
 
-    float sz = aSize * hiScale * mix(0.84, 1.0, dp) * uPixelRatio * (10.5 / max(1.5, -mvPos.z));
-    gl_PointSize = clamp(sz, 1.5, 22.0);
+    float sz = aSize * hiScale * mix(0.86, 1.04, dp) * uPixelRatio * (11.2 / max(1.5, -mvPos.z));
+    gl_PointSize = clamp(sz, 1.8, 22.0);
 
-    vColor = aColor * mix(0.58, 1.06, dp) * (1.0 + spark * 0.35);
+    vColor = aColor * mix(0.68, 1.12, dp) * (1.0 + spark * 0.3);
     vHighlight = aHighlight;
 
     if (aHighlight > 0.5) {
       vAlpha = 1.0;
     } else if (aDim > 0.5) {
-      vAlpha = uFocusDim;
+      vAlpha = uFocusDim * mix(0.7, 1.0, dp);
     } else {
-      vAlpha = 0.88 * dp;
+      vAlpha = 0.92 * dp;
     }
   }
 `;
@@ -82,14 +82,15 @@ const FRAGMENT_SHADER = `
     if (l > 1.0) discard;
 
     // Sharp circular optical dot + restrained MindCorpus halo
-    float aa = 0.16;
-    float core = 1.0 - smoothstep(0.48 - aa, 0.48 + aa, l);
-    float halo = pow(max(0.0, 1.0 - l), 2.4) * (vHighlight > 0.5 ? 0.32 : 0.15);
+    float aa = 0.14;
+    float core = 1.0 - smoothstep(0.56 - aa, 0.56 + aa, l);
+    float halo = pow(max(0.0, 1.0 - l), 2.4) * (vHighlight > 0.5 ? 0.24 : 0.14);
 
-    vec3 col = vColor * (1.0 + 0.18 * core * (1.0 - smoothstep(0.0, 0.35, l)));
-    if (vHighlight > 0.5 && l > 0.72 && l < 0.96) {
-      col = mix(vColor, vec3(0.42, 0.84, 1.0), 0.7);
-      gl_FragColor = vec4(col, 0.85);
+    vec3 col = vColor * (1.0 + 0.16 * core * (1.0 - smoothstep(0.0, 0.4, l)));
+    // Cyan reticle ring strictly on hovered node (vHighlight > 1.5)
+    if (vHighlight > 1.5 && l > 0.72 && l < 0.96) {
+      col = mix(vColor, vec3(0.42, 0.84, 1.0), 0.75);
+      gl_FragColor = vec4(col, 0.92);
       return;
     }
 
@@ -232,7 +233,7 @@ function generateAnatomicalBrainCloud(count: number, palette: DataPaletteId) {
     colors[i * 3 + 2] = col.b;
     lobeIds[i] = cIdx;
 
-    sizes[i] = 1.25 + rand() * 1.15;
+    sizes[i] = 1.55 + rand() * 1.15;
     dims[i] = 0;
     highlights[i] = 0;
     phases[i] = rand() * Math.PI * 2;
@@ -291,7 +292,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       0.1,
       80
     );
-    camera.position.set(0.0, 0.08, 7.6);
+    camera.position.set(0.0, 0.04, 8.2);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
@@ -300,8 +301,8 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
     container.appendChild(renderer.domElement);
 
     const rootGroup = new THREE.Group();
-    // Slightly lifted above bottom-left FOLDERS legend, matching MindCorpus framing
-    rootGroup.position.set(0.08, 0.22, 0);
+    // Framed cleanly above bottom-left FOLDERS legend & bottom-right timeline (zero overlap)
+    rootGroup.position.set(0.04, 0.48, 0);
     scene.add(rootGroup);
 
     // 1. 14,000 Crisp Anatomical Micro-Dots
@@ -326,7 +327,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
         uMorph: { value: morph },
         uTime: { value: 0 },
         uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2.5) },
-        uFocusDim: { value: 0.13 },
+        uFocusDim: { value: 0.30 },
       },
     });
     const ambPoints = new THREE.Points(ambGeo, ambMat);
@@ -377,7 +378,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
         uMorph: { value: morph },
         uTime: { value: 0 },
         uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2.5) },
-        uFocusDim: { value: 0.1 },
+        uFocusDim: { value: 0.24 },
       },
     });
     const dataPoints = new THREE.Points(dataGeo, dataMat);
@@ -416,8 +417,8 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
     let pitch = 0.06;
     let targetYaw = yaw;
     let targetPitch = pitch;
-    let zoom = 7.6;
-    let targetZoom = 7.6;
+    let zoom = 8.2;
+    let targetZoom = 8.2;
     let dragging = false;
     let downX = 0;
     let downY = 0;
@@ -531,10 +532,10 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       const dimAttr = dataGeo.getAttribute('aDim') as THREE.BufferAttribute;
       const highAttr = dataGeo.getAttribute('aHighlight') as THREE.BufferAttribute;
       const ambDimAttr = ambGeo.getAttribute('aDim') as THREE.BufferAttribute;
+      const ambHighAttr = ambGeo.getAttribute('aHighlight') as THREE.BufferAttribute;
       const hasFilter = Boolean(st.isolatedFolderId || st.timeRange || st.highlightedIds.length > 0);
       const hiSet = new Set(st.highlightedIds);
 
-      // Determine isolated lobe colorIdx (if a single folder is isolated)
       const isolatedColorIdx = st.isolatedFolderId
         ? st.snapshot?.folders.find((f) => f.id === st.isolatedFolderId)?.colorIdx ?? -1
         : -1;
@@ -547,25 +548,32 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
         const matchHi = hiSet.size === 0 || hiSet.has(n.id);
         const active = matchFolder && matchTime && matchHi;
         dimAttr.setX(i, hasFilter && !active ? 1 : 0);
-        const isHot = n.id === st.hoveredId || (hasFilter && active);
-        highAttr.setX(i, isHot ? 1 : 0);
+        // 2.0 = hovered reticle ring; 1.0 = solid vivid filtered dot; 0.0 = normal
+        const hiVal = n.id === st.hoveredId ? 2.0 : hasFilter && active ? 1.0 : 0.0;
+        highAttr.setX(i, hiVal);
       }
       dimAttr.needsUpdate = true;
       highAttr.needsUpdate = true;
 
-      // Ambient cloud mirrors folder filter cleanly: dims non-matching lobes to 13% ghostly anatomy!
+      // Ambient cloud: keeps a rich 30% ghostly anatomical silhouette while lighting ~220 crisp
+      // vivid dots inside the isolated folder's lobe (exact MindCorpus Stage 1 visual density!)
       if (frame % 8 === 0) {
         for (let i = 0; i < AMBIENT_COUNT; i++) {
           if (!hasFilter) {
             ambDimAttr.setX(i, 0);
-          } else if (isolatedColorIdx >= 0 && !st.timeRange && hiSet.size === 0) {
-            ambDimAttr.setX(i, amb.lobeIds[i] === isolatedColorIdx ? 0 : 1);
+            ambHighAttr.setX(i, 0);
+          } else if (isolatedColorIdx >= 0 && amb.lobeIds[i] === isolatedColorIdx) {
+            // Light up a crisp dense subset of the active lobe as vivid solid dots
+            const isLit = st.timeRange ? i % 7 === 0 : i % 3 === 0;
+            ambDimAttr.setX(i, isLit ? 0 : 1);
+            ambHighAttr.setX(i, isLit ? 1.0 : 0.0);
           } else {
-            // Time-range or specific entry isolation: dim ambient shell so lit data nodes pop sharply (exact MindCorpus Stage 1 look!)
             ambDimAttr.setX(i, 1);
+            ambHighAttr.setX(i, 0);
           }
         }
         ambDimAttr.needsUpdate = true;
+        ambHighAttr.needsUpdate = true;
       }
 
       // Update short synapse positions

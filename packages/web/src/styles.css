@@ -430,12 +430,11 @@ body,
   background: rgba(255, 90, 95, 0.12);
 }
 
-/* AI Action Banner (.tg-chip exact MindCorpus spec) */
+/* AI Action Banner (.tg-chip exact MindCorpus spec, left-aligned cleanly away from top-right micro-controls) */
 .ac-ai-banner {
   position: absolute;
   top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 20px;
   display: flex;
   align-items: center;
   gap: 14px;

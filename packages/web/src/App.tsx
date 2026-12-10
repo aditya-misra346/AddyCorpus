@@ -407,11 +407,9 @@ export const App: React.FC = () => {
         {banner && (
           <div className="ac-ai-banner">
             <span>{banner.text}</span>
-            {banner.canUndo && (
-              <button className="ac-ai-banner-undo" onClick={() => void handleUndoBanner()}>
-                Undo
-              </button>
-            )}
+            <button className="ac-ai-banner-undo" onClick={() => void handleUndoBanner()}>
+              {banner.canUndo ? 'Undo' : 'Clear'}
+            </button>
           </div>
         )}
 
@@ -435,22 +433,7 @@ export const App: React.FC = () => {
             />
 
             {/* Unobtrusive Top-Right Micro-Controls (subtle 32% opacity until hovered) */}
-            <div className={`ac-brain-microbar ${morph > 0 || isolatedFolderId || timeRange ? 'pinned' : ''}`}>
-              {(isolatedFolderId || timeRange || highlightedIds.length > 0) && (
-                <button
-                  className="ac-btn"
-                  style={{ padding: '4px 9px', fontSize: 11 }}
-                  onClick={() => {
-                    setIsolatedFolderId(null);
-                    setTimeRange(null);
-                    setHighlightedIds([]);
-                    setBanner(null);
-                    setActiveStage(null);
-                  }}
-                >
-                  Clear filter
-                </button>
-              )}
+            <div className={`ac-brain-microbar ${morph > 0 ? 'pinned' : ''}`}>
               <div className="ac-morph-inline" title="Morph between Anatomical Brain and Semantic Clusters">
                 <span>Brain</span>
                 <input

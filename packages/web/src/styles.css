@@ -13,6 +13,7 @@
   --inv-ink: #000000;
   --accent: #ff5a5f;
   --spectrum: linear-gradient(90deg, #9b7bff, #2ee6d6, #4da3ff, #ffe14d, #ff9f1c, #7cff6b, #ff6bd6, #ff5a5f);
+  --display: 'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --sans: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -1098,45 +1099,44 @@ body,
 .ac-hero-copy {
   position: absolute;
   left: clamp(20px, 4vw, 56px);
-  bottom: clamp(44px, 7vh, 84px);
+  bottom: clamp(40px, 7vh, 74px);
   z-index: 10;
-  max-width: 520px;
+  pointer-events: none;
 }
 
 .ac-hero-h1 {
   margin: 0;
-  font-size: clamp(46px, 6.4vw, 84px);
+  font-family: var(--display);
+  font-size: clamp(50px, 6.4vw, 86px);
   font-weight: 700;
   line-height: 0.94;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
   color: var(--ink);
   mix-blend-mode: difference;
 }
 
-.ac-hero-lead {
-  margin: 22px 0 0;
-  font-size: 16px;
-  line-height: 1.55;
-  color: var(--muted);
-  max-width: 440px;
-}
-
-.ac-hero-actions {
-  margin-top: 26px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.ac-hero-meta {
+.ac-hero-words-dot {
   position: absolute;
   right: clamp(20px, 4vw, 56px);
-  bottom: clamp(24px, 4vh, 40px);
-  z-index: 10;
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  color: var(--subtle);
+  bottom: clamp(40px, 7vh, 70px);
+  z-index: 12;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  padding: 0;
+  border: 1px solid var(--ink);
+  background: transparent;
+  opacity: 0.52;
+  cursor: pointer;
+  transition: opacity 0.16s, background 0.16s;
+}
+
+.ac-hero-words-dot:hover {
+  opacity: 1;
+}
+
+.ac-hero-words-dot[aria-pressed='true'] {
+  background: var(--ink);
 }
 
 .ac-editorial-body {
@@ -1163,10 +1163,11 @@ body,
 
 .ac-ed-h2 {
   margin: 12px 0 0;
-  font-size: clamp(30px, 4vw, 50px);
+  font-family: var(--display);
+  font-size: clamp(32px, 4.2vw, 52px);
   font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.08;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
   max-width: 780px;
 }
 

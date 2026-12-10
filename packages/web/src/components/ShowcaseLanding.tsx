@@ -105,6 +105,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [scrollP, setScrollP] = useState(0);
   const [slideIdx, setSlideIdx] = useState(0);
+  const [heroWords, setHeroWords] = useState(true);
 
   const isLightMode = theme === 'phase2_paper';
 
@@ -144,9 +145,19 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
         </a>
 
         <div className="ac-showcase-links">
-          <a href="#sc-pillars" className="ac-showcase-link">Overview</a>
-          <a href="#sc-features" className="ac-showcase-link">Features</a>
-          <a href="#sc-local" className="ac-showcase-link">Local Run</a>
+          <a href="#sc-pillars" className="ac-showcase-link">Features</a>
+          <a href="#sc-features" className="ac-showcase-link">Architecture</a>
+          <a
+            href="#app"
+            className="ac-showcase-link"
+            onClick={(e) => {
+              e.preventDefault();
+              onLaunchApp(1);
+            }}
+          >
+            Tutorial
+          </a>
+          <a href="#sc-local" className="ac-showcase-link">Local</a>
           <button className="ac-showcase-outline-btn" onClick={() => onLaunchApp()}>
             Open App
           </button>
@@ -160,7 +171,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
         </div>
       </header>
 
-      {/* FULL-BLEED 100SVH STICKY KINETIC 3D BRAIN HERO */}
+      {/* FULL-BLEED 100SVH STICKY KINETIC 3D BRAIN HERO — PURE MINDCORPUS GALLERY STILLNESS */}
       <section className="ac-hero-track">
         <div className="ac-hero-sticky">
           <div className="ac-hero-canvas">
@@ -171,7 +182,7 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
               palette={palette}
               lightMode={isLightMode}
               morph={0}
-              wordsOnBrain={false}
+              wordsOnBrain={heroWords}
               isolatedFolderId={null}
               timeRange={null}
               highlightedIds={[]}
@@ -186,22 +197,15 @@ export const ShowcaseLanding: React.FC<ShowcaseLandingProps> = ({
               <br />
               Locally.
             </h1>
-            <p className="ac-hero-lead">
-              A local-first second brain that builds itself from your AI chats and notes — rendered in 3D, chained with SHA-256, and driven by your AI over MCP.
-            </p>
-            <div className="ac-hero-actions">
-              <button className="ac-btn primary" style={{ padding: '11px 22px', fontSize: 14 }} onClick={() => onLaunchApp()}>
-                Open Workspace
-              </button>
-              <button className="ac-btn" style={{ padding: '11px 18px', fontSize: 14 }} onClick={() => onLaunchApp(1)}>
-                Try Live Stage 1
-              </button>
-            </div>
           </div>
 
-          <div className="ac-hero-meta">
-            <span>100% ON-DEVICE · ZERO CLOUD · OPEN SOURCE</span>
-          </div>
+          <button
+            className="ac-hero-words-dot"
+            aria-pressed={heroWords}
+            aria-label="Words on the brain"
+            title={heroWords ? 'Hide words on the brain' : 'Show words on the brain'}
+            onClick={() => setHeroWords((v) => !v)}
+          />
         </div>
       </section>
 

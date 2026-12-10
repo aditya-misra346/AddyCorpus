@@ -311,9 +311,6 @@ export const App: React.FC = () => {
       <ShowcaseLanding
         snapshot={snapshot}
         palette={palette}
-        theme={theme}
-        phaseBadge={currentPhaseBadge}
-        onCyclePhase={cyclePhaseTheme}
         onLaunchApp={(stageNum) => {
           setSurface('workspace');
           window.history.replaceState(null, '', '#app');

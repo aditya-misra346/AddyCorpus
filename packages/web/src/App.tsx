@@ -4,6 +4,7 @@ import { EntryDrawer } from './components/EntryDrawer';
 import { MindsightBrain } from './components/MindsightBrain';
 import { MiniTimelineCanvas } from './components/MiniTimelineCanvas';
 import { ReviewDrawer } from './components/ReviewDrawer';
+import { ShowcaseLanding } from './components/ShowcaseLanding';
 import { STAGE_PRESETS, TalkPanel, type ChatMessage } from './components/TalkPanel';
 import { client } from './lib/client';
 import { APP_THEMES, getPaletteColor, type AppThemeId, type DataPaletteId } from './lib/palettes';
@@ -32,6 +33,15 @@ type ActiveView = 'brain' | 'notes' | 'write' | 'add' | 'tables' | 'waves' | 'mo
 export const App: React.FC = () => {
   const [backendMode, setBackendMode] = useState<'daemon' | 'browser'>('browser');
   const [vaultMode, setVaultMode] = useState<'demo' | 'personal'>('demo');
+  // Open on the full-bleed MindCorpus-caliber Showcase by default on web (or #home);
+  // jump straight into Workspace when #app is in URL or when running directly on 127.0.0.1 daemon
+  const [surface, setSurface] = useState<'showcase' | 'workspace'>(() => {
+    if (window.location.hash === '#app') return 'workspace';
+    if (window.location.hash === '#home') return 'showcase';
+    return window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'
+      ? 'workspace'
+      : 'showcase';
+  });
   const [view, setView] = useState<ActiveView>('brain');
   const [moreTab, setMoreTab] = useState<'privacy' | 'proofs' | 'mcp' | 'resume' | 'themes' | 'spaces' | 'ai' | 'terminal'>('privacy');
 
@@ -284,6 +294,25 @@ export const App: React.FC = () => {
   const currentPhaseBadge = APP_THEMES.find((t) => t.id === theme)?.phaseBadge ?? 'P1';
   const isLightMode = theme === 'phase2_paper';
 
+  if (surface === 'showcase') {
+    return (
+      <ShowcaseLanding
+        snapshot={snapshot}
+        palette={palette}
+        theme={theme}
+        phaseBadge={currentPhaseBadge}
+        onCyclePhase={cyclePhaseTheme}
+        onLaunchApp={(stageNum) => {
+          setSurface('workspace');
+          window.history.replaceState(null, '', '#app');
+          if (stageNum) {
+            setTimeout(() => void triggerStage(stageNum), 120);
+          }
+        }}
+      />
+    );
+  }
+
   return (
     <div className={`ac-shell ${talkOpen ? 'with-ai' : ''}`}>
       {/* LEFT 170px MINDCORPUS SIDEBAR */}
@@ -331,6 +360,17 @@ export const App: React.FC = () => {
                 <span>{sp.name}</span>
               </div>
             ))}
+            <div
+              className="ac-folder-row"
+              style={{ marginTop: 6, paddingTop: 6, borderTop: '1px solid var(--faint)', color: 'var(--muted)' }}
+              onClick={() => {
+                setSpaceMenuOpen(false);
+                setSurface('showcase');
+                window.history.replaceState(null, '', '#home');
+              }}
+            >
+              <span>← Overview site</span>
+            </div>
           </div>
         )}
 

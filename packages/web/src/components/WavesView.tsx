@@ -63,24 +63,26 @@ export const WavesView: React.FC<{ palette: DataPaletteId }> = ({ palette }) => 
       </p>
       <div className="ac-spectrum-short" />
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', marginBottom: 22 }}>
-        <div style={{ display: 'flex', gap: 6 }}>
-          {(['linear', 'log', 'normalized'] as const).map((sc) => (
-            <button key={sc} className={`ac-btn ${scale === sc ? 'primary' : ''}`} onClick={() => setScale(sc)}>
-              Scale: {sc}
-            </button>
-          ))}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 24, paddingBottom: 18, borderBottom: '1px solid var(--hair)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <span className="ac-mono-label" style={{ width: 92 }}>SCALE</span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {(['linear', 'log', 'normalized'] as const).map((sc) => (
+              <button key={sc} className={`ac-btn ${scale === sc ? 'primary' : ''}`} style={{ padding: '5px 10px' }} onClick={() => setScale(sc)}>
+                {sc}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="ac-morph-box">
-          <span>Smoothing ({smoothing})</span>
-          <input
-            type="range"
-            min={0}
-            max={8}
-            step={1}
-            value={smoothing}
-            onChange={(e) => setSmoothing(Number(e.target.value))}
-          />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <span className="ac-mono-label" style={{ width: 92 }}>SMOOTHING</span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {[0, 1, 2, 4, 6].map((sm) => (
+              <button key={sm} className={`ac-btn ${smoothing === sm ? 'primary' : ''}`} style={{ padding: '5px 10px' }} onClick={() => setSmoothing(sm)}>
+                {sm === 0 ? 'Raw' : `${sm}×`}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

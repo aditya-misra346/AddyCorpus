@@ -7,7 +7,7 @@ interface MindsightBrainProps {
   snapshot: BrainSnapshot | null;
   palette: DataPaletteId;
   lightMode: boolean;
-  morph: number; // 0 = lateral anatomical brain, 1 = tight semantic clusters
+  morph: number; // 0 = lateral anatomical human brain, 1 = tight semantic clusters
   wordsOnBrain: boolean;
   isolatedFolderId: string | null;
   timeRange: { startMonth: string; endMonth: string } | null;
@@ -17,9 +17,10 @@ interface MindsightBrainProps {
 }
 
 /**
- * MindCorpus-calibrated optical micro-dot shader:
- * Crisp circular core + delicate 0.14 halo + depth-based attenuation so near cortex shines
- * while far hemisphere recedes cleanly, preserving a 12% ghostly anatomy when filtered.
+ * High-contrast, jewel-bright optical disc shader calibrated directly against mindcorpus.org:
+ * - Hard-edged crisp circular discs (no blurry additive haze, no sub-pixel dark dust)
+ * - Unselected lobes remain vivid colored anatomical ghosts (~0.40 alpha) during filtering
+ * - Active/filtered points pop as large, solid, luminous 6-8px circles matching Stage 1
  */
 const VERTEX_SHADER = `
   attribute vec3 aClusterPos;
@@ -40,33 +41,35 @@ const VERTEX_SHADER = `
 
   void main() {
     vec3 basePos = mix(position, aClusterPos, uMorph);
-    // Subtle neural drift
-    float wave = sin(uTime * 0.55 + aPhase) * 0.008;
-    basePos += vec3(0.0, wave, 0.0);
+    // Subtle living drift
+    basePos.y += sin(uTime * 0.65 + aPhase) * 0.008;
 
     vec4 mvPos = modelViewMatrix * vec4(basePos, 1.0);
     gl_Position = projectionMatrix * mvPos;
 
-    // Depth factor (closer = brighter & slightly crisper)
-    float depthNorm = clamp((mvPos.z + 8.6) / 3.8, 0.0, 1.0);
-    float dp = mix(0.45, 1.0, depthNorm);
+    // Gentle 3D depth shading: front hemisphere 100%, back hemisphere 62%
+    float depthNorm = clamp((mvPos.z + 9.2) / 3.6, 0.0, 1.0);
+    float dp = mix(0.62, 1.0, depthNorm);
 
-    // Subtle organic neural spark on occasional nodes
-    float spark = pow(max(0.0, sin(uTime * 1.3 + aPhase * 3.7)), 14.0) * 0.45;
-    float hiScale = aHighlight > 1.5 ? 1.85 : (aHighlight > 0.5 ? 1.55 : (1.0 + spark * 0.3));
+    // Subtle organic neural shimmer
+    float spark = pow(max(0.0, sin(uTime * 1.1 + aPhase * 3.1)), 18.0) * 0.35;
 
-    float sz = aSize * hiScale * mix(0.86, 1.04, dp) * uPixelRatio * (11.2 / max(1.5, -mvPos.z));
-    gl_PointSize = clamp(sz, 1.8, 22.0);
+    // Highlighted/filtered dots scale up crisply (matching MindCorpus Stage 1 5-7px vivid dots)
+    float scaleMult = aHighlight > 1.5 ? 2.15 : (aHighlight > 0.5 ? 1.85 : (aDim > 0.5 ? 0.82 : (1.0 + spark * 0.25)));
+    float px = aSize * scaleMult * mix(0.84, 1.06, dp) * uPixelRatio * (9.0 / max(2.2, -mvPos.z));
+    gl_PointSize = clamp(px, 2.2 * uPixelRatio * 0.65, 28.0);
 
-    vColor = aColor * mix(0.68, 1.12, dp) * (1.0 + spark * 0.3);
+    // Keep jewel-bright saturation; brighten active dots cleanly toward luminous tint
+    vec3 brightCol = mix(aColor, vec3(1.0), aHighlight > 0.5 ? 0.22 : (spark * 0.25));
+    vColor = brightCol * (aHighlight > 0.5 ? 1.15 : mix(0.76, 1.08, dp));
     vHighlight = aHighlight;
 
     if (aHighlight > 0.5) {
       vAlpha = 1.0;
     } else if (aDim > 0.5) {
-      vAlpha = uFocusDim * mix(0.7, 1.0, dp);
+      vAlpha = uFocusDim * mix(0.72, 1.0, dp);
     } else {
-      vAlpha = 0.92 * dp;
+      vAlpha = 0.95 * dp;
     }
   }
 `;
@@ -81,31 +84,78 @@ const FRAGMENT_SHADER = `
     float l = length(uv);
     if (l > 1.0) discard;
 
-    // Sharp circular optical dot + restrained MindCorpus halo
-    float aa = 0.14;
-    float core = 1.0 - smoothstep(0.56 - aa, 0.56 + aa, l);
-    float halo = pow(max(0.0, 1.0 - l), 2.4) * (vHighlight > 0.5 ? 0.24 : 0.14);
-
-    vec3 col = vColor * (1.0 + 0.16 * core * (1.0 - smoothstep(0.0, 0.4, l)));
-    // Cyan reticle ring strictly on hovered node (vHighlight > 1.5)
-    if (vHighlight > 1.5 && l > 0.72 && l < 0.96) {
-      col = mix(vColor, vec3(0.42, 0.84, 1.0), 0.75);
-      gl_FragColor = vec4(col, 0.92);
+    // Hover reticle ring only on hovered node (vHighlight > 1.5)
+    if (vHighlight > 1.5 && l > 0.76 && l < 0.98) {
+      gl_FragColor = vec4(vec3(0.45, 0.85, 1.0), 0.95);
       return;
     }
 
-    float a = clamp(core + halo, 0.0, 1.0) * vAlpha;
-    if (a < 0.015) discard;
-    gl_FragColor = vec4(col, a);
+    // Crisp, solid optical disc (78% full-brightness radius, razor-clean AA edge)
+    float disc = 1.0 - smoothstep(0.68, 0.96, l);
+    float a = disc * vAlpha;
+    if (a < 0.02) discard;
+
+    gl_FragColor = vec4(vColor, a);
   }
 `;
 
 /**
- * Generates 14,000 crisp anatomical micro-dots forming an authentic lateral human brain
- * (prefrontal, frontal, parietal, temporal, occipital cortex + tucked oval cerebellum + subtle
- * brainstem) where every point belongs cleanly to its nearest anatomical lobe territory (0..7).
+ * Evaluates whether a candidate (x, y, z) point lies inside the authentic lateral human cerebrum
+ * silhouette (steep rounded prefrontal pole at +X, arched parietal dome at +Y, tapered occipital
+ * pole at -X with tentorial undercut, and distinct downward temporal belly at bottom-center).
  */
-function generateAnatomicalBrainCloud(count: number, palette: DataPaletteId) {
+function insideHumanCerebrum(x: number, y: number, z: number): boolean {
+  // Normalized base envelope
+  const rx = 2.38;
+  const ry = 1.52;
+  const rz = 1.48;
+
+  // Dynamic contour shaping as a function of anterior-posterior x
+  // Arch peaks slightly behind center (x = -0.15) and slopes gently toward frontal/occipital poles
+  const topArch = 1.56 - 0.16 * (x + 0.15) * (x + 0.15) - 0.04 * Math.max(0, x - 0.8);
+  // Ventral floor: orbital frontal curves up, temporal lobe bulges down around x=0.1,
+  // tentorial floor lifts up sharply behind x=-0.55 leaving clean space for the oval cerebellum!
+  let bottomFloor = -0.62;
+  if (x < -0.35) {
+    // Tentorial lift above cerebellum
+    const t = Math.min(1, (-x - 0.35) / 1.45);
+    bottomFloor = -0.62 + t * 0.72;
+  } else if (x > 0.85) {
+    // Orbital frontal upward curve
+    const t = Math.min(1, (x - 0.85) / 1.45);
+    bottomFloor = -0.62 + t * 0.42;
+  } else {
+    // Temporal lobe belly
+    const d = (x - 0.18) / 0.75;
+    bottomFloor = -0.78 + 0.16 * d * d;
+  }
+
+  if (y > topArch || y < bottomFloor) return false;
+
+  // Elliptical lateral & hemispherical boundary
+  const cy = (topArch + bottomFloor) * 0.5;
+  const halfH = Math.max(0.25, (topArch - bottomFloor) * 0.52);
+  const nx = x / rx;
+  const ny = (y - cy) / halfH;
+  // Width narrows naturally toward frontal and occipital poles
+  const localRz = rz * Math.sqrt(Math.max(0.15, 1.0 - nx * nx * 0.72));
+  const nz = z / localRz;
+
+  const r2 = nx * nx + ny * ny * 0.92 + nz * nz;
+  if (r2 > 1.0) return false;
+
+  // Keep outer cortical ribbon denser than hollow deep center so gyri/contours pop in 3D
+  if (r2 < 0.38) return false;
+  // Longitudinal medial fissure between hemispheres
+  if (Math.abs(z) < 0.09 && y > 0.25) return false;
+  return true;
+}
+
+/**
+ * Generates 9,500 crisp, well-spaced optical points sculpted into the unmistakable lateral
+ * human brain silhouette + distinctly separated lower-left oval cerebellum.
+ */
+function generateSculptedHumanBrain(count: number, palette: DataPaletteId) {
   const brainPos = new Float32Array(count * 3);
   const clusterPos = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
@@ -118,125 +168,115 @@ function generateAnatomicalBrainCloud(count: number, palette: DataPaletteId) {
   const palHex = DATA_PALETTES[palette]?.colors ?? DATA_PALETTES.spectrum.colors;
   const palColors = palHex.map((h) => new THREE.Color(h));
 
-  // Cohesive anatomical lobe centroids matching the 8 folders in sampleCorpus
-  const lobeCenters: Array<[number, number, number]> = [
-    [0.35, -0.05, 0.0],   // 0: Deep Limbic (Red - Fantasy)
-    [-1.52, 0.22, 0.0],   // 1: Occipital (Orange - Sourdough)
-    [-0.98, 0.94, 0.0],   // 2: Superior Occipital-Parietal (Yellow - Reading)
-    [0.12, -0.52, 0.0],   // 3: Inferior Temporal (Green - Running)
-    [-0.12, 1.18, 0.0],   // 4: Superior Parietal Crown (Cyan - Harbour)
-    [0.92, 0.96, 0.0],    // 5: Dorsal Frontal (Blue - Tide)
-    [1.56, 0.14, 0.0],    // 6: Prefrontal Pole (Violet - Thesis!)
-    [-1.08, -0.96, 0.0],  // 7: Cerebellum (Magenta - Violin!)
+  // Cohesive MindCorpus anatomical lobe territories (0..7)
+  // 6 (Thesis purple) = entire right prefrontal pole!
+  // 7 (Violin/Reading pink) = crisp separated oval cerebellum lower-left!
+  const lobeCenters: Array<[number, number]> = [
+    [0.18, 0.08],    // 0: Deep Limbic (Red)
+    [-1.65, 0.35],   // 1: Occipital Posterior (Orange)
+    [-1.08, 0.98],   // 2: Superior Occipital-Parietal (Yellow)
+    [0.05, -0.52],   // 3: Inferior Temporal Lobe (Green)
+    [-0.12, 1.24],   // 4: Superior Parietal Crown (Cyan)
+    [0.86, 1.04],    // 5: Dorsal Frontal Crown (Blue)
+    [1.62, 0.14],    // 6: Prefrontal Pole (Violet - Thesis!)
+    [-1.22, -0.96],  // 7: Oval Cerebellum (Magenta/Pink!)
   ];
 
-  let s = 4201337;
+  let s = 918273;
   const rand = () => {
     s = (s * 16807) % 2147483647;
     return (s - 1) / 2147483646;
   };
 
-  for (let i = 0; i < count; i++) {
-    const r = rand();
-    let x = 0;
-    let y = 0;
-    let z = 0;
-    let cIdx = 0;
+  const cortexTarget = Math.floor(count * 0.86);
+  let i = 0;
 
-    if (r < 0.855) {
-      // Cerebral Cortex — sculpted lateral bean/kidney silhouette with left & right hemispheres
-      const hemi = rand() < 0.5 ? -1 : 1;
-      const u = rand() * Math.PI * 2;
-      const v = Math.acos(2 * rand() - 1);
-      // Concentrate points near outer cortical ribbon (0.68..1.0) so silhouette reads sharp & volumetric
-      const shell = 0.68 + 0.32 * Math.pow(rand(), 0.42);
-      const sx = Math.sin(v) * Math.cos(u);
-      const sy = Math.cos(v);
-      const sz = Math.abs(Math.sin(v) * Math.sin(u));
+  // 1. Rejection-sample crisp cortical shell points inside true human brain silhouette
+  let guard = 0;
+  while (i < cortexTarget && guard < count * 18) {
+    guard++;
+    const x = (rand() * 2 - 1) * 2.42;
+    const y = -0.82 + rand() * 2.44;
+    const z = (rand() * 2 - 1) * 1.52;
+    if (!insideHumanCerebrum(x, y, z)) continue;
 
-      const rx = 2.24;
-      const ry = 1.48;
-      const rz = 1.54;
-      x = sx * rx * shell;
-      y = 0.28 + sy * ry * shell;
-      z = hemi * (0.1 + sz * rz * shell);
+    // Subtle organic cortical sulci undulation
+    const fold = 0.048 * Math.sin(x * 5.4 + z * 4.5) * Math.cos(y * 5.8);
+    const fx = x + fold * 0.5;
+    const fy = y + fold * 0.65;
+    const fz = z + Math.sign(z || 1) * fold * 0.5;
 
-      // Authentic lateral brain contour deformations:
-      // 1. Gentle ventral arch under temporal/occipital base (leaves clean space for cerebellum)
-      if (x < -0.35 && y < -0.38) {
-        const pull = Math.min(1, (-x - 0.35) / 1.5);
-        y += pull * 0.42;
+    // Assign to nearest cortical lobe (0..6) with gentle organic edge blend
+    const jx = fx + (rand() - 0.5) * 0.32;
+    const jy = fy + (rand() - 0.5) * 0.32;
+    let best = 6;
+    let bestD = Infinity;
+    for (let li = 0; li < 7; li++) {
+      const dx = jx - lobeCenters[li][0];
+      const dy = jy - lobeCenters[li][1];
+      const d = dx * dx + dy * dy;
+      if (d < bestD) {
+        bestD = d;
+        best = li;
       }
-      // 2. Slight temporal pole bulge forward-downward
-      if (x > -0.4 && x < 0.85 && y < 0.15) {
-        y -= 0.14 * (1 - Math.abs(x - 0.22) / 0.75);
-      }
-      // 3. Orbital frontal gentle upward curve at anterior base
-      if (x > 1.0 && y < -0.25) {
-        y += (x - 1.0) * 0.28;
-      }
-
-      // Organic cortical gyri/sulci undulations
-      const fold = 0.065 * Math.sin(x * 5.1 + z * 4.2) * Math.cos(y * 5.4);
-      x += fold * 0.6;
-      y += fold * 0.75;
-      z += hemi * fold * 0.6;
-
-      // Assign cleanly to nearest cortical lobe (0..6) with gentle organic boundary jitter
-      const jx = x + (rand() - 0.5) * 0.36;
-      const jy = y + (rand() - 0.5) * 0.36;
-      let best = 6;
-      let bestD = Infinity;
-      for (let li = 0; li < 7; li++) {
-        const dx = jx - lobeCenters[li][0];
-        const dy = jy - lobeCenters[li][1];
-        const d = dx * dx + dy * dy;
-        if (d < bestD) {
-          bestD = d;
-          best = li;
-        }
-      }
-      cIdx = best;
-    } else if (r < 0.975) {
-      // Tucked Posterior-Inferior Oval Cerebellum (signature MindCorpus lower-left oval!)
-      const u = rand() * Math.PI * 2;
-      const v = Math.acos(2 * rand() - 1);
-      const shell = 0.64 + 0.36 * Math.pow(rand(), 0.48);
-      x = -1.08 + Math.sin(v) * Math.cos(u) * 0.86 * shell;
-      y = -0.96 + Math.cos(v) * 0.42 * shell + 0.03 * Math.sin(u * 18);
-      z = Math.sin(v) * Math.sin(u) * 1.08 * shell;
-      cIdx = 7;
-    } else {
-      // Delicate subtle brainstem tuck (restrained, never overwhelms silhouette)
-      const t = rand();
-      const theta = rand() * Math.PI * 2;
-      const rad = (0.28 - t * 0.1) * (0.4 + 0.6 * Math.sqrt(rand()));
-      x = -0.22 + Math.cos(theta) * rad - t * 0.14;
-      y = -0.82 - t * 0.82;
-      z = Math.sin(theta) * rad;
-      cIdx = 3;
     }
+
+    brainPos[i * 3] = fx;
+    brainPos[i * 3 + 1] = fy;
+    brainPos[i * 3 + 2] = fz;
+
+    const ang = (best / 8) * Math.PI * 2;
+    clusterPos[i * 3] = Math.cos(ang) * 2.75 + (rand() - 0.5) * 1.15;
+    clusterPos[i * 3 + 1] = (best % 2 === 0 ? 0.85 : -0.75) + 0.15 + (rand() - 0.5) * 1.05;
+    clusterPos[i * 3 + 2] = Math.sin(ang) * 2.75 + (rand() - 0.5) * 1.15;
+
+    const col = palColors[best % palColors.length];
+    colors[i * 3] = col.r;
+    colors[i * 3 + 1] = col.g;
+    colors[i * 3 + 2] = col.b;
+    lobeIds[i] = best;
+    sizes[i] = 2.4 + rand() * 1.35;
+    phases[i] = rand() * Math.PI * 2;
+    i++;
+  }
+
+  // 2. Sculpted Distinct Lower-Left Oval Cerebellum (clear anatomical cleft beneath occipital cortex!)
+  while (i < count) {
+    const u = rand() * Math.PI * 2;
+    const v = Math.acos(2 * rand() - 1);
+    // Crisp oval shell (0.76..1.0) so the cerebellum reads as a clean tilted pink oval ring
+    const shell = 0.76 + 0.24 * Math.pow(rand(), 0.45);
+    const rx = 0.94;
+    const ry = 0.44;
+    const rz = 0.96;
+    const lx = Math.sin(v) * Math.cos(u) * rx * shell;
+    const ly = Math.cos(v) * ry * shell + 0.025 * Math.sin(v * 20);
+    const lz = Math.sin(v) * Math.sin(u) * rz * shell;
+
+    // Slight anatomical tilt (~11 degrees) matching MindCorpus's cerebellum angle!
+    const tilt = 0.19;
+    const x = -1.24 + lx * Math.cos(tilt) - ly * Math.sin(tilt);
+    const y = -0.92 + lx * Math.sin(tilt) + ly * Math.cos(tilt);
+    const z = lz;
 
     brainPos[i * 3] = x;
     brainPos[i * 3 + 1] = y;
     brainPos[i * 3 + 2] = z;
 
+    const cIdx = 7;
     const ang = (cIdx / 8) * Math.PI * 2;
-    const radC = 2.75;
-    clusterPos[i * 3] = Math.cos(ang) * radC + (rand() - 0.5) * 1.25;
-    clusterPos[i * 3 + 1] = (cIdx % 2 === 0 ? 0.85 : -0.75) + 0.15 + (rand() - 0.5) * 1.15;
-    clusterPos[i * 3 + 2] = Math.sin(ang) * radC + (rand() - 0.5) * 1.25;
+    clusterPos[i * 3] = Math.cos(ang) * 2.75 + (rand() - 0.5) * 1.05;
+    clusterPos[i * 3 + 1] = -0.6 + (rand() - 0.5) * 1.0;
+    clusterPos[i * 3 + 2] = Math.sin(ang) * 2.75 + (rand() - 0.5) * 1.05;
 
     const col = palColors[cIdx % palColors.length];
     colors[i * 3] = col.r;
     colors[i * 3 + 1] = col.g;
     colors[i * 3 + 2] = col.b;
     lobeIds[i] = cIdx;
-
-    sizes[i] = 1.55 + rand() * 1.15;
-    dims[i] = 0;
-    highlights[i] = 0;
+    sizes[i] = 2.5 + rand() * 1.3;
     phases[i] = rand() * Math.PI * 2;
+    i++;
   }
 
   return { brainPos, clusterPos, colors, lobeIds, sizes, dims, highlights, phases };
@@ -287,27 +327,28 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
-      34,
+      32,
       container.clientWidth / Math.max(1, container.clientHeight),
       0.1,
       80
     );
-    camera.position.set(0.0, 0.04, 8.2);
+    camera.position.set(0.0, 0.0, 8.6);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    renderer.setPixelRatio(dpr);
     renderer.setSize(container.clientWidth, container.clientHeight);
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     const rootGroup = new THREE.Group();
-    // Framed cleanly above bottom-left FOLDERS legend & bottom-right timeline (zero overlap)
-    rootGroup.position.set(0.04, 0.48, 0);
+    // Balanced gallery framing: centered in upper-middle stage, crisp breathing space above FOLDERS & timeline
+    rootGroup.position.set(0.05, 0.44, 0);
     scene.add(rootGroup);
 
-    // 1. 14,000 Crisp Anatomical Micro-Dots
-    const AMBIENT_COUNT = 14000;
-    const amb = generateAnatomicalBrainCloud(AMBIENT_COUNT, palette);
+    // 1. 7,800 Sculpted Optical Brain Dots (clean, crisp, never dusty or overcrowded)
+    const AMBIENT_COUNT = 7800;
+    const amb = generateSculptedHumanBrain(AMBIENT_COUNT, palette);
     const ambGeo = new THREE.BufferGeometry();
     ambGeo.setAttribute('position', new THREE.BufferAttribute(amb.brainPos, 3));
     ambGeo.setAttribute('aClusterPos', new THREE.BufferAttribute(amb.clusterPos, 3));
@@ -322,12 +363,14 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       fragmentShader: FRAGMENT_SHADER,
       transparent: true,
       depthWrite: false,
-      blending: lightMode ? THREE.NormalBlending : THREE.AdditiveBlending,
+      depthTest: true,
+      blending: THREE.NormalBlending,
       uniforms: {
         uMorph: { value: morph },
         uTime: { value: 0 },
-        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2.5) },
-        uFocusDim: { value: 0.30 },
+        uPixelRatio: { value: dpr },
+        // Crucial: keeps unselected lobes clearly legible as vivid colored anatomy during Stage 1!
+        uFocusDim: { value: 0.36 },
       },
     });
     const ambPoints = new THREE.Points(ambGeo, ambMat);
@@ -355,7 +398,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       dColor[i * 3] = col.r;
       dColor[i * 3 + 1] = col.g;
       dColor[i * 3 + 2] = col.b;
-      dSize[i] = 3.2;
+      dSize[i] = 3.8;
       dPhase[i] = (i * 0.73) % (Math.PI * 2);
     });
 
@@ -373,52 +416,38 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       fragmentShader: FRAGMENT_SHADER,
       transparent: true,
       depthWrite: false,
-      blending: lightMode ? THREE.NormalBlending : THREE.AdditiveBlending,
+      depthTest: true,
+      blending: THREE.NormalBlending,
       uniforms: {
         uMorph: { value: morph },
         uTime: { value: 0 },
-        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2.5) },
-        uFocusDim: { value: 0.24 },
+        uPixelRatio: { value: dpr },
+        uFocusDim: { value: 0.28 },
       },
     });
     const dataPoints = new THREE.Points(dataGeo, dataMat);
     rootGroup.add(dataPoints);
 
-    // 3. Ultra-subtle Short Intra-Lobe Synapses (never messy long spiderwebs!)
-    const nodeById = new Map(nodes.map((n, idx) => [n.id, { node: n, idx }]));
-    const shortEdges = (snapshot?.edges ?? []).filter((e) => {
-      const a = nodeById.get(e.source)?.node;
-      const b = nodeById.get(e.target)?.node;
-      if (!a || !b) return false;
-      const d = Math.hypot(
-        a.brainPos[0] - b.brainPos[0],
-        a.brainPos[1] - b.brainPos[1],
-        a.brainPos[2] - b.brainPos[2]
-      );
-      return d < 0.78;
-    });
-
-    const edgePositions = new Float32Array(Math.max(1, shortEdges.length) * 6);
-    const edgeColors = new Float32Array(Math.max(1, shortEdges.length) * 6);
-    const edgeGeo = new THREE.BufferGeometry();
-    edgeGeo.setAttribute('position', new THREE.BufferAttribute(edgePositions, 3));
-    edgeGeo.setAttribute('color', new THREE.BufferAttribute(edgeColors, 3));
-    const edgeMat = new THREE.LineBasicMaterial({
-      vertexColors: true,
+    // 3. Hover-only delicate cyan synapse lines (0 wireframe clutter at rest!)
+    const hoverLinePos = new Float32Array(12 * 3);
+    const hoverLineGeo = new THREE.BufferGeometry();
+    hoverLineGeo.setAttribute('position', new THREE.BufferAttribute(hoverLinePos, 3));
+    const hoverLineMat = new THREE.LineBasicMaterial({
+      color: 0x4da3ff,
       transparent: true,
-      opacity: lightMode ? 0.14 : 0.09,
-      blending: lightMode ? THREE.NormalBlending : THREE.AdditiveBlending,
+      opacity: 0.55,
     });
-    const edgeLines = new THREE.LineSegments(edgeGeo, edgeMat);
-    rootGroup.add(edgeLines);
+    const hoverLines = new THREE.LineSegments(hoverLineGeo, hoverLineMat);
+    hoverLines.visible = false;
+    rootGroup.add(hoverLines);
 
-    // Camera starts facing clean lateral profile (slight 3/4 angle so depth reads richly)
-    let yaw = -0.14;
-    let pitch = 0.06;
+    // Camera starts at clean MindCorpus lateral profile (-0.08 rad yaw)
+    let yaw = -0.08;
+    let pitch = 0.04;
     let targetYaw = yaw;
     let targetPitch = pitch;
-    let zoom = 8.2;
-    let targetZoom = 8.2;
+    let zoom = 8.6;
+    let targetZoom = 8.6;
     let dragging = false;
     let downX = 0;
     let downY = 0;
@@ -447,7 +476,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       }
 
       let bestNode: BrainNode | null = null;
-      let bestDist = 16;
+      let bestDist = 17;
       let bestSx = 0;
       let bestSy = 0;
       const m = currentMorph;
@@ -472,6 +501,34 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       }
       stateRef.current.hoveredId = bestNode?.id ?? null;
       setHovered(bestNode ? { node: bestNode, x: bestSx, y: bestSy } : null);
+
+      // Update hover-only synapse rays
+      if (bestNode) {
+        const sameFolder = nodes.filter((x) => x.id !== bestNode!.id && x.folderId === bestNode!.folderId).slice(0, 6);
+        const posArr = hoverLineGeo.getAttribute('position') as THREE.BufferAttribute;
+        const ax = bestNode.brainPos[0] + (bestNode.clusterPos[0] - bestNode.brainPos[0]) * m;
+        const ay = bestNode.brainPos[1] + (bestNode.clusterPos[1] - bestNode.brainPos[1]) * m;
+        const az = bestNode.brainPos[2] + (bestNode.clusterPos[2] - bestNode.brainPos[2]) * m;
+        for (let k = 0; k < 6; k++) {
+          const nb = sameFolder[k];
+          if (nb) {
+            posArr.setXYZ(k * 2, ax, ay, az);
+            posArr.setXYZ(
+              k * 2 + 1,
+              nb.brainPos[0] + (nb.clusterPos[0] - nb.brainPos[0]) * m,
+              nb.brainPos[1] + (nb.clusterPos[1] - nb.brainPos[1]) * m,
+              nb.brainPos[2] + (nb.clusterPos[2] - nb.brainPos[2]) * m
+            );
+          } else {
+            posArr.setXYZ(k * 2, 0, 0, 0);
+            posArr.setXYZ(k * 2 + 1, 0, 0, 0);
+          }
+        }
+        posArr.needsUpdate = true;
+        hoverLines.visible = true;
+      } else {
+        hoverLines.visible = false;
+      }
     };
 
     const onPointerUp = () => {
@@ -483,7 +540,7 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      targetZoom = Math.max(4.4, Math.min(13.0, targetZoom + e.deltaY * 0.0045));
+      targetZoom = Math.max(4.6, Math.min(13.5, targetZoom + e.deltaY * 0.0045));
     };
 
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
@@ -512,16 +569,14 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       const st = stateRef.current;
 
       currentMorph += (st.morph - currentMorph) * 0.09;
-      // Gentle living lateral sway when untouched (preserves recognizable side-profile brain!)
-      if (!dragging) {
-        targetYaw += 0.00055;
-      }
+      // Subtle slow lateral breathing sway (keeps unmistakable side profile visible!)
+      const idleYaw = !dragging ? Math.sin(elapsed * 0.22) * 0.14 : 0;
       yaw += (targetYaw - yaw) * 0.07;
       pitch += (targetPitch - pitch) * 0.07;
       zoom += (targetZoom - zoom) * 0.08;
 
-      rootGroup.rotation.y = yaw;
-      rootGroup.rotation.x = pitch + Math.sin(elapsed * 0.24) * 0.04;
+      rootGroup.rotation.y = yaw + idleYaw;
+      rootGroup.rotation.x = pitch + Math.sin(elapsed * 0.19) * 0.035;
       camera.position.z = zoom;
 
       ambMat.uniforms.uMorph.value = currentMorph;
@@ -548,23 +603,20 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
         const matchHi = hiSet.size === 0 || hiSet.has(n.id);
         const active = matchFolder && matchTime && matchHi;
         dimAttr.setX(i, hasFilter && !active ? 1 : 0);
-        // 2.0 = hovered reticle ring; 1.0 = solid vivid filtered dot; 0.0 = normal
-        const hiVal = n.id === st.hoveredId ? 2.0 : hasFilter && active ? 1.0 : 0.0;
-        highAttr.setX(i, hiVal);
+        highAttr.setX(i, n.id === st.hoveredId ? 2.0 : hasFilter && active ? 1.0 : 0.0);
       }
       dimAttr.needsUpdate = true;
       highAttr.needsUpdate = true;
 
-      // Ambient cloud: keeps a rich 30% ghostly anatomical silhouette while lighting ~220 crisp
-      // vivid dots inside the isolated folder's lobe (exact MindCorpus Stage 1 visual density!)
+      // Ambient cloud: vivid jewel-bright lobes normally; when filtered, dims unselected lobes to
+      // crisp 36% colored anatomy while lighting ~240 bright luminous dots inside the active lobe!
       if (frame % 8 === 0) {
         for (let i = 0; i < AMBIENT_COUNT; i++) {
           if (!hasFilter) {
             ambDimAttr.setX(i, 0);
             ambHighAttr.setX(i, 0);
           } else if (isolatedColorIdx >= 0 && amb.lobeIds[i] === isolatedColorIdx) {
-            // Light up a crisp dense subset of the active lobe as vivid solid dots
-            const isLit = st.timeRange ? i % 7 === 0 : i % 3 === 0;
+            const isLit = st.timeRange ? i % 5 === 0 : i % 3 === 0;
             ambDimAttr.setX(i, isLit ? 0 : 1);
             ambHighAttr.setX(i, isLit ? 1.0 : 0.0);
           } else {
@@ -575,38 +627,6 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
         ambDimAttr.needsUpdate = true;
         ambHighAttr.needsUpdate = true;
       }
-
-      // Update short synapse positions
-      const ePos = edgeGeo.getAttribute('position') as THREE.BufferAttribute;
-      const eCol = edgeGeo.getAttribute('color') as THREE.BufferAttribute;
-      const tmpCol = new THREE.Color();
-      for (let i = 0; i < shortEdges.length; i++) {
-        const e = shortEdges[i];
-        const a = nodeById.get(e.source)?.node;
-        const b = nodeById.get(e.target)?.node;
-        if (!a || !b) continue;
-        ePos.setXYZ(
-          i * 2,
-          a.brainPos[0] + (a.clusterPos[0] - a.brainPos[0]) * currentMorph,
-          a.brainPos[1] + (a.clusterPos[1] - a.brainPos[1]) * currentMorph,
-          a.brainPos[2] + (a.clusterPos[2] - a.brainPos[2]) * currentMorph
-        );
-        ePos.setXYZ(
-          i * 2 + 1,
-          b.brainPos[0] + (b.clusterPos[0] - b.brainPos[0]) * currentMorph,
-          b.brainPos[1] + (b.clusterPos[1] - b.brainPos[1]) * currentMorph,
-          b.brainPos[2] + (b.clusterPos[2] - b.brainPos[2]) * currentMorph
-        );
-        const isHotEdge = a.id === st.hoveredId || b.id === st.hoveredId;
-        const vis = !st.isolatedFolderId || a.folderId === st.isolatedFolderId;
-        if (isHotEdge) tmpCol.set('#4DA3FF');
-        else if (!vis) tmpCol.set('#080808');
-        else tmpCol.set(getPaletteColor(st.palette, a.colorIdx)).multiplyScalar(0.5);
-        eCol.setXYZ(i * 2, tmpCol.r, tmpCol.g, tmpCol.b);
-        eCol.setXYZ(i * 2 + 1, tmpCol.r, tmpCol.g, tmpCol.b);
-      }
-      ePos.needsUpdate = true;
-      eCol.needsUpdate = true;
 
       renderer.render(scene, camera);
 
@@ -656,8 +676,8 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
       ambMat.dispose();
       dataGeo.dispose();
       dataMat.dispose();
-      edgeGeo.dispose();
-      edgeMat.dispose();
+      hoverLineGeo.dispose();
+      hoverLineMat.dispose();
       renderer.dispose();
     };
   }, [snapshot, palette, lightMode]);
@@ -666,7 +686,6 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
     <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
       <div ref={mountRef} style={{ width: '100%', height: '100%', cursor: 'grab' }} />
 
-      {/* Borderless floating "Words on the brain" (exact MindCorpus look — zero boxes!) */}
       {wordsOnBrain &&
         projectedWords.map(
           (w) =>
@@ -682,7 +701,6 @@ export const MindsightBrain: React.FC<MindsightBrainProps> = ({
             )
         )}
 
-      {/* Minimalist Node Hover Tooltip */}
       {hovered && (
         <div className="ac-brain-tooltip" style={{ left: hovered.x, top: hovered.y }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>

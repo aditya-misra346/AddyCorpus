@@ -3,6 +3,7 @@ import { AddView } from './components/AddView';
 import { CommandPalette } from './components/CommandPalette';
 import { EntryDrawer } from './components/EntryDrawer';
 import { MindsightBrain } from './components/MindsightBrain';
+import { MiniTimelineCanvas } from './components/MiniTimelineCanvas';
 import { MoreView } from './components/MoreView';
 import { NotesView, WriteView } from './components/NotesAndWriteView';
 import { ReviewDrawer } from './components/ReviewDrawer';
@@ -280,43 +281,6 @@ export const App: React.FC = () => {
   const currentPhaseBadge = APP_THEMES.find((t) => t.id === theme)?.phaseBadge ?? 'P1';
   const isLightMode = theme === 'phase2_paper';
 
-  // Expand monthly buckets into a dense MindCorpus-style 36-bar vertical hairline strip
-  const timelineBuckets = snapshot?.timeline ?? [];
-  const denseBars: Array<{ month: string; heightPct: number; inRange: boolean }> = [];
-  const maxBucket = Math.max(1, ...timelineBuckets.map((b) => b.count));
-  timelineBuckets.forEach((b, idx) => {
-    const inRange = !timeRange || (b.month >= timeRange.startMonth && b.month <= timeRange.endMonth);
-    const base = Math.max(18, Math.round((b.count / maxBucket) * 86));
-    // 3 hairline sub-bars per month for the authentic dense spectrogram look
-    for (let k = 0; k < 3; k++) {
-      const jitter = ((idx * 7 + k * 13) % 21) - 10;
-      denseBars.push({
-        month: b.month,
-        heightPct: Math.max(14, Math.min(96, base + jitter)),
-        inRange,
-      });
-    }
-  });
-
-  // Compute crisp 1px white selection bracket bounds over the dense bar strip when a date range is active
-  let bracketStyle: React.CSSProperties | null = null;
-  if (timeRange && denseBars.length > 0) {
-    const firstIdx = denseBars.findIndex((b) => b.inRange);
-    let lastIdx = -1;
-    for (let i = denseBars.length - 1; i >= 0; i--) {
-      if (denseBars[i].inRange) {
-        lastIdx = i;
-        break;
-      }
-    }
-    if (firstIdx >= 0 && lastIdx >= firstIdx) {
-      bracketStyle = {
-        left: `${(firstIdx / denseBars.length) * 100}%`,
-        width: `${((lastIdx - firstIdx + 1) / denseBars.length) * 100}%`,
-      };
-    }
-  }
-
   return (
     <div className={`ac-shell ${talkOpen ? 'with-ai' : ''}`}>
       {/* ==================== LEFT 170px MINDCORPUS SIDEBAR ==================== */}
@@ -432,37 +396,7 @@ export const App: React.FC = () => {
               }}
             />
 
-            {/* Unobtrusive Top-Right Micro-Controls (subtle 32% opacity until hovered) */}
-            <div className={`ac-brain-microbar ${morph > 0 ? 'pinned' : ''}`}>
-              <div className="ac-morph-inline" title="Morph between Anatomical Brain and Semantic Clusters">
-                <span>Brain</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.02}
-                  value={morph}
-                  onChange={(e) => setMorph(Number(e.target.value))}
-                />
-                <span>Clusters</span>
-              </div>
-              <button
-                className="ac-words-dot"
-                aria-pressed={wordsOnBrain}
-                aria-label="Words on the brain"
-                title={wordsOnBrain ? 'Hide words on the brain' : 'Show words on the brain'}
-                onClick={() => setWordsOnBrain((v) => !v)}
-              />
-              <button
-                className="ac-phase-pill"
-                title="Cycle MindCorpus Phase 1 (Black) / Phase 2 (Paper) / Phase 3 (CRT)"
-                onClick={cyclePhaseTheme}
-              >
-                {currentPhaseBadge}
-              </button>
-            </div>
-
-            {/* Borderless Floating FOLDERS Legend (exact .tg-key spec) */}
+            {/* Borderless Floating FOLDERS Legend (exact .tg-key spec — dots stay jewel-vivid) */}
             {snapshot && (
               <div className="ac-folders-legend">
                 <div className="ac-folders-head">
@@ -480,8 +414,14 @@ export const App: React.FC = () => {
                         setHighlightedIds([]);
                       }}
                     >
-                      <span className="ac-folder-dot" style={{ background: getPaletteColor(palette, f.colorIdx) }} />
-                      <span>{f.name}</span>
+                      <span
+                        className="ac-folder-dot"
+                        style={{
+                          background: getPaletteColor(palette, f.colorIdx),
+                          opacity: isDim ? 0.72 : 1,
+                        }}
+                      />
+                      <span className="ac-folder-name">{f.name}</span>
                       <span className="ac-folder-count">{f.entryCount}</span>
                     </div>
                   );
@@ -489,28 +429,20 @@ export const App: React.FC = () => {
               </div>
             )}
 
-            {/* Borderless Hairline Mini Activity Timeline (exact .tg-time spec) */}
-            {denseBars.length > 0 && (
-              <div
-                className="ac-mini-timeline"
-                title={timeRange ? `${timeRange.startMonth} → ${timeRange.endMonth} (click to clear)` : 'Click any bar to filter by month'}
-              >
-                {denseBars.map((bar, i) => (
-                  <div
-                    key={i}
-                    className={`ac-time-bar ${timeRange ? (bar.inRange ? 'in-range' : 'out-range') : ''}`}
-                    style={{ height: `${bar.heightPct}%` }}
-                    onClick={() => {
-                      if (timeRange && timeRange.startMonth === bar.month && timeRange.endMonth === bar.month) {
-                        setTimeRange(null);
-                      } else {
-                        setTimeRange({ startMonth: bar.month, endMonth: bar.month });
-                      }
-                    }}
-                  />
-                ))}
-                {bracketStyle && <div className="ac-time-bracket" style={bracketStyle} />}
-              </div>
+            {/* Borderless Retina 56-Bar Spectrogram Timeline (exact .tg-time spec) */}
+            {snapshot && snapshot.timeline.length > 0 && (
+              <MiniTimelineCanvas
+                timeline={snapshot.timeline}
+                timeRange={timeRange}
+                lightMode={isLightMode}
+                onSelectMonth={(m) => {
+                  if (timeRange && timeRange.startMonth === m && timeRange.endMonth === m) {
+                    setTimeRange(null);
+                  } else {
+                    setTimeRange({ startMonth: m, endMonth: m });
+                  }
+                }}
+              />
             )}
           </>
         )}
@@ -681,6 +613,31 @@ export const App: React.FC = () => {
         >
           {talkOpen ? '›' : '‹'}
         </button>
+
+        {/* Quiet bottom utility icons tucked cleanly in the 34px rail (0 clutter over the brain!) */}
+        <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+          <button
+            className={`ac-stage-box ${morph > 0.5 ? 'active' : ''}`}
+            title={morph > 0.5 ? 'Switch to Anatomical Brain' : 'Morph to Semantic Clusters'}
+            onClick={() => setMorph((m) => (m > 0.5 ? 0 : 1))}
+          >
+            {morph > 0.5 ? 'B' : 'C'}
+          </button>
+          <button
+            className="ac-words-dot"
+            aria-pressed={wordsOnBrain}
+            aria-label="Words on the brain"
+            title={wordsOnBrain ? 'Hide words on the brain' : 'Show words on the brain'}
+            onClick={() => setWordsOnBrain((v) => !v)}
+          />
+          <button
+            className="ac-stage-box active"
+            title="Cycle MindCorpus Phase 1 (Black) / Phase 2 (Paper) / Phase 3 (CRT)"
+            onClick={cyclePhaseTheme}
+          >
+            {currentPhaseBadge}
+          </button>
+        </div>
       </div>
 
       {/* GLOBAL COMMAND PALETTE (⌘K) */}

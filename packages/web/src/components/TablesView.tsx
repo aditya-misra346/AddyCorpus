@@ -54,45 +54,51 @@ export const TablesView: React.FC<{
       </h1>
       <div className="ac-spectrum-short" />
 
-      {/* Controls */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 24 }}>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span className="ac-mono-label" style={{ fontSize: 10 }}>Y AXIS (ROWS)</span>
-          <select className="ac-select" value={yAxis} onChange={(e) => setYAxis(e.target.value as TableAxis)}>
+      {/* Swiss-Editorial Hairline Segmented Controls (zero raw browser <select> widgets) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 28, paddingBottom: 20, borderBottom: '1px solid var(--hair)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <span className="ac-mono-label" style={{ width: 92 }}>ROWS (Y)</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {AXES.map((a) => (
-              <option key={a.id} value={a.id}>{a.label}</option>
+              <button key={a.id} className={`ac-btn ${yAxis === a.id ? 'primary' : ''}`} style={{ padding: '5px 10px' }} onClick={() => setYAxis(a.id)}>
+                {a.label}
+              </button>
             ))}
-          </select>
-        </label>
+          </div>
+        </div>
 
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span className="ac-mono-label" style={{ fontSize: 10 }}>X AXIS (COLUMNS)</span>
-          <select className="ac-select" value={xAxis} onChange={(e) => setXAxis(e.target.value as TableAxis)}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <span className="ac-mono-label" style={{ width: 92 }}>COLUMNS (X)</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {AXES.map((a) => (
-              <option key={a.id} value={a.id}>{a.label}</option>
+              <button key={a.id} className={`ac-btn ${xAxis === a.id ? 'primary' : ''}`} style={{ padding: '5px 10px' }} onClick={() => setXAxis(a.id)}>
+                {a.label}
+              </button>
             ))}
-          </select>
-        </label>
+          </div>
+        </div>
 
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span className="ac-mono-label" style={{ fontSize: 10 }}>3RD FILTER (SPEAKER)</span>
-          <select className="ac-select" value={speakerFilter} onChange={(e) => setSpeakerFilter(e.target.value)}>
-            <option value="all">All speakers</option>
-            <option value="human">Your words only</option>
-            <option value="assistant">Assistant replies</option>
-            <option value="other">Other speakers</option>
-          </select>
-        </label>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <span className="ac-mono-label" style={{ width: 92 }}>SPEAKER</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {[
+              ['all', 'All'],
+              ['human', 'Your words'],
+              ['assistant', 'Assistant'],
+              ['other', 'Other'],
+            ].map(([id, lbl]) => (
+              <button key={id} className={`ac-btn ${speakerFilter === id ? 'primary' : ''}`} style={{ padding: '5px 10px' }} onClick={() => setSpeakerFilter(id)}>
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span className="ac-mono-label" style={{ fontSize: 10 }}>VISUAL FORM</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <span className="ac-mono-label" style={{ width: 92 }}>VISUAL FORM</span>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {MODES.map((m) => (
-              <button
-                key={m.id}
-                className={`ac-btn ${chartMode === m.id ? 'primary' : ''}`}
-                onClick={() => setChartMode(m.id)}
-              >
+              <button key={m.id} className={`ac-btn ${chartMode === m.id ? 'primary' : ''}`} style={{ padding: '5px 10px' }} onClick={() => setChartMode(m.id)}>
                 {m.label}
               </button>
             ))}

@@ -430,11 +430,12 @@ body,
   background: rgba(255, 90, 95, 0.12);
 }
 
-/* AI Action Banner (.tg-chip exact MindCorpus spec, left-aligned cleanly away from top-right micro-controls) */
+/* AI Action Banner (.tg-chip exact MindCorpus spec, centered cleanly in pure black top space) */
 .ac-ai-banner {
   position: absolute;
   top: 16px;
-  left: 20px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 14px;
@@ -470,10 +471,10 @@ body,
 /* ==================== BORDERLESS FLOATING FOLDERS LEGEND (.tg-key) ==================== */
 .ac-folders-legend {
   position: absolute;
-  left: 20px;
+  left: 22px;
   bottom: 18px;
   z-index: 15;
-  width: 224px;
+  width: 244px;
   font-size: 12.5px;
   pointer-events: auto;
   user-select: none;
@@ -494,7 +495,7 @@ body,
 .ac-folder-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   height: 22px;
   cursor: pointer;
   color: var(--ink);
@@ -502,11 +503,12 @@ body,
 }
 
 .ac-folder-row:hover {
-  opacity: 0.78;
+  opacity: 0.84;
 }
 
-.ac-folder-row.dimmed {
-  opacity: 0.3;
+.ac-folder-row.dimmed .ac-folder-name,
+.ac-folder-row.dimmed .ac-folder-count {
+  opacity: 0.42;
 }
 
 .ac-folder-dot {
@@ -523,42 +525,15 @@ body,
   font-size: 12px;
 }
 
-/* ==================== BORDERLESS HAIRLINE MINI TIMELINE (.tg-time) ==================== */
-.ac-mini-timeline {
+/* ==================== BORDERLESS RETINA SPECTROGRAM TIMELINE (.tg-time) ==================== */
+.ac-mini-timeline-canvas {
   position: absolute;
-  right: 20px;
+  right: 22px;
   bottom: 18px;
   z-index: 15;
-  width: 184px;
-  height: 40px;
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
+  display: block;
   cursor: pointer;
   user-select: none;
-}
-
-.ac-time-bar {
-  flex: 1;
-  background: var(--ink);
-  opacity: 0.44;
-  transition: opacity 0.18s, height 0.2s;
-}
-
-.ac-time-bar.in-range {
-  opacity: 0.96;
-}
-
-.ac-time-bar.out-range {
-  opacity: 0.22;
-}
-
-.ac-time-bracket {
-  position: absolute;
-  top: 0;
-  bottom: -2px;
-  border: 1px solid var(--ink);
-  pointer-events: none;
 }
 
 /* ==================== BORDERLESS WORDS ON THE BRAIN ==================== */
